@@ -1,0 +1,145 @@
+
+import logging
+
+from database import db_manager
+
+logger = logging.getLogger(__name__)
+
+
+def create_application_email(job):
+    """Generate a personalized application email draft."""
+
+    title = job.get("title", "the advertised position")
+    company = job.get("company") or "your organization"
+
+    subject = f"Application for {title}"
+
+    body = f"""Dear Hiring Team,
+
+I am writing to express my interest in the {title} position at {company}.
+
+I have completed my B.Tech in Electronics and Communication Engineering
+and have experience working on Python, software development, and
+AI/ML-related projects.
+
+I would appreciate the opportunity to discuss how my skills and
+technical background align with your requirements.
+
+Please find my resume attached for your consideration.
+
+Thank you for your time.
+
+Best regards,
+[Your Name]
+"""
+
+    return {
+        "subject": subject,
+        "body": body,
+        "email_type": "application",
+        "status": "draft",
+    }
+
+
+def draft_application_emails_node(state: dict) -> dict:
+    """Create and persist application email drafts without sending them."""
+
+    drafts = []
+    errors = list(state.get("errors", []))
+    jobs_by_hash = {
+        job.get("job_hash"): job
+        for job in state.get("filtered_jobs", [])
+        if job.get("job_hash")
+    }
+
+    try:
+        db_manager.init_db()
+
+        for application in state.get("application_results", []):
+            if application.get("status") != "dry_run":
+                continue
+
+            job_id = application.get("job_id")
+            job = next(
+                (
+                    item for item in jobs_by_hash.values()
+                    if item.get("job_hash") == application.get("job_hash")
+                ),
+                None,
+            )
+
+            # Fall back to the matching application result's job details
+            # when available.
+            if job is None:
+                job = application.get("job", {})
+
+            if not job_id or not job:
+                errors.append(
+                    f"Skipped email draft because job details were missing "
+                    f"for job ID {job_id}."
+                )
+                continue
+
+            try:
+                existing = db_manager.fetch_one(
+                    """
+                    SELECT id FROM emails
+                    WHERE job_id = ?
+                      AND email_type = 'application'
+                      AND status IN ('draft', 'sent')
+                    LIMIT 1
+                    """,
+                    (job_id,),
+                )
+
+                if existing:
+                    continue
+
+                draft = create_application_email(job)
+
+                db_manager.execute_query(
+                    """
+                    INSERT INTO emails (
+                        job_id, subject, body, email_type, status
+                    )
+                    VALUES (?, ?, ?, ?, 'draft')
+                    """,
+                    (
+                        job_id,
+                        draft["subject"],
+                        draft["body"],
+                        draft["email_type"],
+                    ),
+                )
+
+                drafts.append({
+                    "job_id": job_id,
+                    **draft,
+                })
+
+            except Exception as error:
+                logger.exception(
+                    "Email draft creation failed for job ID %s",
+                    job_id,
+                )
+                errors.append(
+                    f"Email draft failed for job ID {job_id}: {error}"
+                )
+
+        return {
+            "email_drafts": drafts,
+            "emails_sent": 0,
+            "errors": errors,
+            "warnings": list(state.get("warnings", []))
+            + ["Email sending is disabled; drafts only."],
+        }
+
+    except Exception as error:
+        logger.exception("Email drafting node failed")
+        errors.append(f"Email drafting failed: {error}")
+
+        return {
+            "email_drafts": [],
+            "emails_sent": 0,
+            "errors": errors,
+        }

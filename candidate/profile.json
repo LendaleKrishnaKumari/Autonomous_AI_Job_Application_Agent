@@ -1,0 +1,226 @@
+{
+  "personal_info": {
+    "name": "",
+    "email": "",
+    "location": ""
+  },
+
+  "work_authorization": {
+    "authorized_countries": ["India"],
+    "requires_sponsorship_outside_authorized_countries": true
+  },
+  "education": {
+  "degree": "B.Tech",
+  "branch": "Electronics and Communication Engineering",
+  "college": "Vasavi College of Engineering",
+  "graduation_year": 2026,
+  "cgpa": 8.19,
+  "honors_degree": "System on Chip Design"
+ },
+  "skills": {
+  "programming": [
+    "C",
+    "C++",
+    "Python"
+  ],
+  "ai_ml": [
+    "Machine Learning",
+    "Natural Language Processing",
+    "LLMs",
+    "RAG",
+    "Prompt Engineering"
+  ],
+  "embedded_systems": [
+    "Embedded C",
+    "STM32",
+    "ESP32",
+    "ARM",
+    "UART",
+    "SPI",
+    "I2C"
+  ],
+  "electronics_rf": [
+    "Digital Electronics",
+    "Analog Electronics",
+    "Communication Systems",
+    "DSP",
+    "RF",
+    "VLSI",
+    "FPGA",
+    "Verilog"
+  ],
+  "software_infrastructure": [
+    "Git",
+    "GitHub",
+    "Linux",
+    "SQL"
+  ],
+  "frameworks_tools": [
+    "LangChain",
+    "Haystack",
+    "ChromaDB",
+    "Streamlit",
+    "Sentence Transformers",
+    "PyTorch",
+    "TensorFlow",
+    "MATLAB",
+    "Vivado",
+    "Cadence Virtuoso"
+  ]
+ },
+  "experience": [
+  {
+    "company": "ECIL",
+    "role": "",
+    "experience_type": "Internship",
+    "duration": "",
+    "responsibilities": [],
+    "technologies": [],
+    "achievements": []
+  }
+ ],
+  "projects": [
+  {
+    "name": "IRS Controlled Wireless Power Transfer",
+    "category": "Electronics / Wireless Communication / Research",
+    "description": "Research project on Intelligent Reflecting Surface (IRS) controlled wireless power transfer, focusing on channel estimation, wireless communication, IRS optimization algorithms, and RF energy harvesting performance.",
+    "technologies": [
+      "Intelligent Reflecting Surface (IRS)",
+      "SISO",
+      "SIMO",
+      "MISO",
+      "MIMO",
+      "BPSK",
+      "LS Estimation",
+      "MMSE Estimation",
+      "OMP",
+      "Oracle LS",
+      "DS-OMP",
+      "DC Combining",
+      "Nonlinear Rectifier Model"
+    ],
+    "skills_demonstrated": [
+      "Wireless Channel Estimation",
+      "Wireless Communication Systems",
+      "Signal Processing",
+      "RF Systems",
+      "IRS Optimization",
+      "Least Squares Estimation",
+      "MMSE Estimation",
+      "Orthogonal Matching Pursuit",
+      "BER Analysis",
+      "NMSE Analysis",
+      "Energy Harvesting",
+      "Performance Evaluation"
+    ],
+    "achievements": []
+  },
+  {
+    "name": "DocChat - RAG Document Assistant",
+    "category": "AI / Machine Learning",
+    "description": "Retrieval-Augmented Generation (RAG) application that enables users to upload PDF documents, ask questions about their content, and receive context-grounded answers with source citations.",
+    "technologies": [
+      "Python",
+      "Streamlit",
+      "ChromaDB",
+      "Sentence Transformers",
+      "all-MiniLM-L6-v2",
+      "Gemini API",
+      "BM25",
+      "Reciprocal Rank Fusion (RRF)",
+      "RecursiveCharacterTextSplitter",
+      "Hybrid Retrieval",
+      "PDF Processing"
+    ],
+    "skills_demonstrated": [
+      "Retrieval-Augmented Generation (RAG)",
+      "Semantic Search",
+      "Vector Database Management",
+      "Embedding Generation",
+      "Information Retrieval",
+      "Hybrid Search",
+      "Prompt Engineering",
+      "LLM Integration",
+      "Python Application Development",
+      "Document Processing",
+      "Retrieval Evaluation",
+      "Source Attribution and Citation"
+    ],
+    "achievements": []
+  },
+  {
+    "name": "SugarSense - Diabetes Risk Screening",
+    "category": "Machine Learning / Healthcare",
+    "description": "Machine learning-based early diabetes risk screening application involving data preprocessing, feature engineering, model training, evaluation using ROC-AUC for model selection, model persistence using Joblib, and deployment through a Streamlit application.",
+    "technologies": [
+      "Python",
+      "Pandas",
+      "NumPy",
+      "Scikit-learn",
+      "Machine Learning",
+      "ROC-AUC",
+      "Joblib",
+      "Streamlit"
+    ],
+    "skills_demonstrated": [
+      "Machine Learning",
+      "Data Preprocessing",
+      "Feature Engineering",
+      "Model Training",
+      "Model Evaluation",
+      "ROC-AUC Analysis",
+      "Model Selection",
+      "Model Serialization",
+      "Python Programming",
+      "Data Analysis",
+      "Streamlit Development"
+    ],
+    "achievements": []
+  },
+  {
+    "name": "Autonomous AI Job Application Agent",
+    "category": "AI / Automation / Software Engineering",
+    "description": "AI-powered job intelligence and application assistance system that collects job listings, analyzes job descriptions, scores opportunities based on candidate relevance, identifies skill gaps, evaluates job fit, and generates application strategies and interview preparation plans.",
+    "technologies": [
+      "Python",
+      "SQLite",
+      "REST API Integration",
+      "Web Scraping",
+      "Job Scoring Engine",
+      "Natural Language Processing",
+      "Candidate Profile Analysis",
+      "Job Description Analysis",
+      "Skill Gap Analysis",
+      "Job Fit Scoring",
+      "Application Strategy Engine",
+      "Interview Preparation Engine",
+      "Automated Testing",
+      "Modular Architecture"
+    ],
+    "skills_demonstrated": [
+      "Python Development",
+      "API Integration",
+      "Data Collection",
+      "Web Scraping",
+      "Database Management",
+      "Natural Language Processing",
+      "Intelligent Scoring Systems",
+      "Data Processing",
+      "Modular Software Architecture",
+      "AI Pipeline Integration",
+      "Candidate-Job Matching",
+      "Skill Gap Analysis",
+      "Automated Decision Support",
+      "Software Testing and Validation"
+    ],
+    "achievements": []
+  }
+ ],
+  "certifications": [],
+  "preferences": {
+    "preferred_roles": [],
+    "preferred_locations": [],
+    "employment_types": [],
+    "remote_preference": ""
+  }
+}
