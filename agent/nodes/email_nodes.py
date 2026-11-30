@@ -1,5 +1,4 @@
-
-import logging
+﻿import logging
 
 from database import db_manager
 
@@ -41,11 +40,32 @@ Best regards,
     }
 
 
+def find_verified_company_contact(company):
+    """Find one verified HR contact for the specified company."""
+
+    if not company or not company.strip():
+        return None
+
+    return db_manager.fetch_one(
+        """
+        SELECT id, name, email, company
+        FROM contacts
+        WHERE verified = 1
+          AND lower(trim(company)) = lower(trim(?))
+        ORDER BY id ASC
+        LIMIT 1
+        """,
+        (company.strip(),),
+    )
+
+
 def draft_application_emails_node(state: dict) -> dict:
     """Create and persist application email drafts without sending them."""
 
     drafts = []
     errors = list(state.get("errors", []))
+    warnings = list(state.get("warnings", []))
+
     jobs_by_hash = {
         job.get("job_hash"): job
         for job in state.get("filtered_jobs", [])
@@ -59,7 +79,16 @@ def draft_application_emails_node(state: dict) -> dict:
             if application.get("status") != "dry_run":
                 continue
 
+            application_route = application.get(
+                "application_route",
+                "manual_required",
+            )
+
+            if application_route != "manual_required":
+                continue
+
             job_id = application.get("job_id")
+
             job = next(
                 (
                     item for item in jobs_by_hash.values()
@@ -68,8 +97,6 @@ def draft_application_emails_node(state: dict) -> dict:
                 None,
             )
 
-            # Fall back to the matching application result's job details
-            # when available.
             if job is None:
                 job = application.get("job", {})
 
@@ -86,7 +113,7 @@ def draft_application_emails_node(state: dict) -> dict:
                     SELECT id FROM emails
                     WHERE job_id = ?
                       AND email_type = 'application'
-                      AND status IN ('draft', 'sent')
+                      AND status IN ('draft', 'sending', 'sent')
                     LIMIT 1
                     """,
                     (job_id,),
@@ -97,14 +124,28 @@ def draft_application_emails_node(state: dict) -> dict:
 
                 draft = create_application_email(job)
 
+                company = job.get("company")
+                contact = find_verified_company_contact(company)
+
+                contact_id = contact["id"] if contact else None
+                recipient_email = contact["email"] if contact else None
+
                 db_manager.execute_query(
                     """
                     INSERT INTO emails (
-                        job_id, subject, body, email_type, status
+                        contact_id,
+                        recipient_email,
+                        job_id,
+                        subject,
+                        body,
+                        email_type,
+                        status
                     )
-                    VALUES (?, ?, ?, ?, 'draft')
+                    VALUES (?, ?, ?, ?, ?, ?, 'draft')
                     """,
                     (
+                        contact_id,
+                        recipient_email,
                         job_id,
                         draft["subject"],
                         draft["body"],
@@ -114,8 +155,16 @@ def draft_application_emails_node(state: dict) -> dict:
 
                 drafts.append({
                     "job_id": job_id,
+                    "contact_id": contact_id,
+                    "recipient_email": recipient_email,
                     **draft,
                 })
+
+                if not contact:
+                    warnings.append(
+                        f"No verified HR contact found for {company or 'this company'}; "
+                        f"draft for job ID {job_id} remains unlinked."
+                    )
 
             except Exception as error:
                 logger.exception(
@@ -130,7 +179,7 @@ def draft_application_emails_node(state: dict) -> dict:
             "email_drafts": drafts,
             "emails_sent": 0,
             "errors": errors,
-            "warnings": list(state.get("warnings", []))
+            "warnings": warnings
             + ["Email sending is disabled; drafts only."],
         }
 
@@ -142,4 +191,5 @@ def draft_application_emails_node(state: dict) -> dict:
             "email_drafts": [],
             "emails_sent": 0,
             "errors": errors,
+            "warnings": warnings,
         }

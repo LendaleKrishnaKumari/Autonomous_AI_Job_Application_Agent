@@ -26,6 +26,22 @@ load_dotenv(ENV_FILE)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+
+LLM_BATCH_SIZE = int(os.getenv("LLM_BATCH_SIZE", "5"))
+LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "3"))
+LLM_RETRY_BASE_SECONDS = float(
+    os.getenv("LLM_RETRY_BASE_SECONDS", "2")
+)
+LLM_RETRY_MAX_SECONDS = float(
+    os.getenv("LLM_RETRY_MAX_SECONDS", "30")
+)
+LLM_TOP_N = int(os.getenv("LLM_TOP_N", "50"))
+LLM_MAX_DESCRIPTION_CHARS = int(
+    os.getenv("LLM_MAX_DESCRIPTION_CHARS", "4000")
+)
+
+
 
 # --------------------------------------------------
 # JOB SEARCH CONFIGURATION
@@ -66,6 +82,11 @@ MIN_RELEVANCE_SCORE = float(
 
 DRY_RUN = os.getenv("DRY_RUN", "true").lower() == "true"
 
+ENABLE_APPLICATION_PREPARATION = (
+    os.getenv("ENABLE_APPLICATION_PREPARATION", "false").lower()
+    == "true"
+)
+
 
 # --------------------------------------------------
 # EMAIL CONFIGURATION
@@ -79,6 +100,10 @@ REPORT_RECIPIENT_EMAIL = os.getenv(
     GMAIL_ADDRESS
 )
 
+ENABLE_REPORT_EMAIL = (
+    os.getenv("ENABLE_REPORT_EMAIL", "false").lower() == "true"
+)
+
 MAX_EMAILS_PER_DAY = int(
     os.getenv("MAX_EMAILS_PER_DAY", "5")
 )
@@ -86,6 +111,14 @@ MAX_EMAILS_PER_DAY = int(
 EMAIL_DELAY_SECONDS = int(
     os.getenv("EMAIL_DELAY_SECONDS", "20")
 )
+
+ENABLE_EMAIL_SENDING = (
+    os.getenv("ENABLE_EMAIL_SENDING", "false").lower() == "true"
+)
+
+EMAIL_SENDER_ADDRESS = GMAIL_ADDRESS
+
+RESUME_PATH = PROJECT_ROOT / "candidate" / "resume.pdf"
 
 
 # --------------------------------------------------
@@ -117,11 +150,35 @@ LOG_FILE = LOG_DIRECTORY / "agent.log"
 # VALIDATION
 # --------------------------------------------------
 
+
 def validate_settings():
     """Validate configuration values before execution."""
 
     errors = []
 
+    # LLM configuration
+    if LLM_BATCH_SIZE < 1:
+        errors.append("LLM_BATCH_SIZE must be at least 1.")
+
+    if LLM_MAX_RETRIES < 1:
+        errors.append("LLM_MAX_RETRIES must be at least 1.")
+
+    if LLM_RETRY_BASE_SECONDS < 0:
+        errors.append("LLM_RETRY_BASE_SECONDS cannot be negative.")
+
+    if LLM_RETRY_MAX_SECONDS <= 0:
+        errors.append("LLM_RETRY_MAX_SECONDS must be greater than 0.")
+
+
+    if LLM_TOP_N < 1:
+        errors.append("LLM_TOP_N must be at least 1.")
+
+    if LLM_MAX_DESCRIPTION_CHARS < 100:
+        errors.append(
+            "LLM_MAX_DESCRIPTION_CHARS must be at least 100."
+        )
+
+    # Application configuration
     if MAX_APPLY_PER_DAY < 0:
         errors.append("MAX_APPLY_PER_DAY cannot be negative.")
 
@@ -132,7 +189,9 @@ def validate_settings():
         errors.append("EMAIL_DELAY_SECONDS cannot be negative.")
 
     if not 0 <= MIN_RELEVANCE_SCORE <= 10:
-        errors.append("MIN_RELEVANCE_SCORE must be between 0 and 10.")
+        errors.append(
+            "MIN_RELEVANCE_SCORE must be between 0 and 10."
+        )
 
     if errors:
         raise ValueError(

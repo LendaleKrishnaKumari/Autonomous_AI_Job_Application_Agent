@@ -5,38 +5,56 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AI Job Agent Dashboard</title>
+
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
             font-family: Arial, sans-serif;
             background: #f4f6fa;
             color: #202938;
         }
+
         header {
             background: #172b4d;
             color: white;
             padding: 22px 30px;
         }
-        header h1 { margin: 0 0 6px; }
+
+        header h1 {
+            margin: 0 0 6px;
+        }
+
         nav {
             background: white;
             padding: 14px 30px;
             border-bottom: 1px solid #ddd;
         }
+
         nav a {
             color: #254b80;
             margin-right: 22px;
             text-decoration: none;
             font-weight: bold;
         }
-        main { padding: 28px 30px; }
+
+        main {
+            padding: 28px 30px;
+        }
+
         .cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            grid-template-columns: repeat(
+                auto-fit,
+                minmax(160px, 1fr)
+            );
             gap: 16px;
             margin-bottom: 25px;
         }
+
         .card, section {
             background: white;
             padding: 20px;
@@ -44,36 +62,137 @@
             box-shadow: 0 2px 7px #0000000c;
             margin-bottom: 18px;
         }
-        .card h3 { margin: 0 0 12px; color: #64748b; }
-        .number { font-size: 28px; font-weight: bold; }
+
+        .card h3 {
+            margin: 0 0 12px;
+            color: #64748b;
+        }
+
+        .number {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
         table {
             border-collapse: collapse;
             width: 100%;
             background: white;
         }
+
         th, td {
             padding: 11px;
             text-align: left;
             border-bottom: 1px solid #e5e7eb;
             overflow-wrap: anywhere;
         }
-        th { background: #edf2f7; }
-        .table-wrap { overflow-x: auto; }
-        .muted { color: #64748b; }
-        a { color: #2459a6; }
+
+        th {
+            background: #edf2f7;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .muted {
+            color: #64748b;
+        }
+
+        a {
+            color: #2459a6;
+        }
+
         pre {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
             margin: 0;
         }
+
+        .explanation-category {
+            margin-top: 28px;
+        }
+
+        .explanation-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-left: 5px solid #64748b;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 7px #0000000c;
+        }
+
+        .explanation-card.eligible {
+            border-left-color: #16a34a;
+        }
+
+        .explanation-card.manual-review {
+            border-left-color: #d97706;
+        }
+
+        .explanation-card.ineligible {
+            border-left-color: #dc2626;
+        }
+
+        .explanation-card h4 {
+            margin: 0 0 10px;
+            font-size: 17px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            background: #edf2f7;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .explanation-card ul {
+            padding-left: 22px;
+        }
+
+        .explanation-card li {
+            margin-bottom: 6px;
+        }
+
+        .job-meta {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .category-count {
+            color: #64748b;
+            font-weight: normal;
+            font-size: 15px;
+        }
+
+        .explanation-empty {
+            background: white;
+            padding: 18px;
+            border-radius: 8px;
+            color: #64748b;
+        }
+
         @media(max-width: 600px) {
-            main { padding: 16px; }
-            nav { padding: 14px 16px; }
-            nav a { display: inline-block; margin: 5px 12px 5px 0; }
+            main {
+                padding: 16px;
+            }
+
+            nav {
+                padding: 14px 16px;
+            }
+
+            nav a {
+                display: inline-block;
+                margin: 5px 12px 5px 0;
+            }
         }
     </style>
 </head>
+
 <body>
+
 <header>
     <h1>Autonomous AI Job Application Agent</h1>
     <div>Execution and monitoring dashboard</div>
@@ -85,137 +204,557 @@
     <a href="/emails">Emails</a>
     <a href="/logs">Logs</a>
     <a href="/reports">Reports</a>
+    <a href="/applications">Applications</a>
 </nav>
 
 <main>
 
 {% if page == "overview" %}
+
     <h2>Overview</h2>
+    <section>
+    <h2>Execution Performance</h2>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Jobs Scraped Today</h3>
+            <div class="number">
+                {{ execution_metrics.jobs_scraped_today }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Jobs Scraped All Time</h3>
+            <div class="number">
+                {{ execution_metrics.jobs_scraped_all_time }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Runs Today</h3>
+            <div class="number">
+                {{ execution_metrics.runs_today }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Pipeline Success Rate</h3>
+            <div class="number">
+                {{ execution_metrics.pipeline_success_rate }}
+            </div>
+            <p class="muted">
+                Based on completed and failed runs only.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>Completed Runs</h3>
+            <div class="number">
+                {{ execution_metrics.completed_runs }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Failed Runs</h3>
+            <div class="number">
+                {{ execution_metrics.failed_runs }}
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Submitted Applications</h3>
+            <div class="number">
+                {{ execution_metrics.submitted_applications }}
+            </div>
+            <p class="muted">
+                Excludes dry-run applications.
+            </p>
+        </div>
+    </div>
+</section>
+
+    <h3>General Execution Metrics</h3>
 
     <div class="cards">
         {% for label, value in metrics.items() %}
-        <div class="card">
-            <h3>{{ label.replace("_", " ").title() }}</h3>
-            <div class="number">{{ value }}</div>
-        </div>
+            {% if label in [
+                "jobs",
+                "applications",
+                "email_drafts",
+                "emails_sent",
+                "hr_contacts",
+                "hr_drips",
+                "runs"
+            ] %}
+            <div class="card">
+                <h3>{{ label.replace("_", " ").title() }}</h3>
+                <div class="number">{{ value }}</div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <h3>Intelligence Metrics</h3>
+
+    <div class="cards">
+        {% for label, value in metrics.items() %}
+            {% if label in [
+                "eligible_jobs",
+                "manual_review_jobs",
+                "ineligible_jobs",
+                "intelligence_analyzed",
+                "average_job_fit_score"
+            ] %}
+            <div class="card">
+                <h3>{{ label.replace("_", " ").title() }}</h3>
+                <div class="number">{{ value }}</div>
+            </div>
+            {% endif %}
         {% endfor %}
     </div>
 
     <section>
+        <h2>Decision Explanations</h2>
+
+        {% if decision_explanations.generated_at %}
+            <p class="muted">
+                Latest analysis:
+                {{ decision_explanations.generated_at }}
+            </p>
+        {% endif %}
+
+        {% for key, category in decision_explanations.categories.items() %}
+
+            <div class="explanation-category">
+                <h3>
+                    {{ category.label }}
+                    <span class="category-count">
+                        ({{ category.count }})
+                    </span>
+                </h3>
+
+                {% for job in category.jobs %}
+
+                    {% if key == "eligible" %}
+                        <div class="explanation-card eligible">
+                    {% elif key == "manual_review" %}
+                        <div class="explanation-card manual-review">
+                    {% else %}
+                        <div class="explanation-card ineligible">
+                    {% endif %}
+
+                        <h4>{{ job.title }}</h4>
+
+                        <p class="job-meta">
+                            <strong>Company:</strong>
+                            {{ job.company or "Unknown company" }}
+                            |
+                            <strong>Location:</strong>
+                            {{ job.location or "Not specified" }}
+                        </p>
+
+                        <p>
+                            <strong>Status:</strong>
+                            <span class="status">
+                                {{ job.decision_explanation.status }}
+                            </span>
+                        </p>
+
+                        <p>
+                            <strong>Job Fit Score:</strong>
+                            {{ job.job_fit_score
+                                if job.job_fit_score is not none
+                                else "Not available" }}
+                        </p>
+
+                        <p>
+                            <strong>Decision Summary:</strong>
+                            {{ job.decision_explanation.summary }}
+                        </p>
+
+                        <strong>Evidence Found</strong>
+
+                        {% if job.decision_explanation.evidence_found %}
+                            <ul>
+                                {% for item in job.decision_explanation.evidence_found %}
+                                    <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="muted">No evidence recorded.</p>
+                        {% endif %}
+
+                        <strong>Missing Evidence</strong>
+
+                        {% if job.decision_explanation.missing_evidence %}
+                            <ul>
+                                {% for item in job.decision_explanation.missing_evidence %}
+                                    <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="muted">No missing evidence recorded.</p>
+                        {% endif %}
+
+                        <strong>Recommended Actions</strong>
+
+                        {% if job.decision_explanation.recommended_actions %}
+                            <ul>
+                                {% for item in job.decision_explanation.recommended_actions %}
+                                    <li>{{ item }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="muted">No recommendations recorded.</p>
+                        {% endif %}
+
+                        {% if job.intelligence_error %}
+                            <p>
+                                <strong>Analysis Error:</strong>
+                                {{ job.intelligence_error }}
+                            </p>
+                        {% endif %}
+
+                        {% if job.job_url %}
+                            <a href="{{ job.job_url }}"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                View Job
+                            </a>
+                        {% endif %}
+
+                    </div>
+
+                {% else %}
+                    <div class="explanation-empty">
+                        No jobs in this category.
+                    </div>
+                {% endfor %}
+            </div>
+
+        {% endfor %}
+    </section>
+
+    <section>
         <h2>Latest Run</h2>
+
         {% if latest_run %}
-        <p><strong>Run ID:</strong> {{ latest_run.id }}</p>
-        <p><strong>Status:</strong> {{ latest_run.status }}</p>
-        <p><strong>Started:</strong> {{ latest_run.started_at }}</p>
-        <p><strong>Completed:</strong> {{ latest_run.completed_at or "In progress" }}</p>
-        <p><strong>Jobs scraped:</strong> {{ latest_run.jobs_scraped }}</p>
-        <p><strong>Jobs scored:</strong> {{ latest_run.jobs_scored }}</p>
-        <p><strong>Jobs filtered:</strong> {{ latest_run.jobs_filtered }}</p>
-        <p><strong>Applications attempted:</strong> {{ latest_run.applications_attempted }}</p>
-        <p><strong>Emails sent:</strong> {{ latest_run.emails_sent }}</p>
+            <p><strong>Run ID:</strong> {{ latest_run.id }}</p>
+            <p><strong>Status:</strong> {{ latest_run.status }}</p>
+            <p><strong>Started:</strong> {{ latest_run.started_at }}</p>
+            <p><strong>Completed:</strong> {{ latest_run.completed_at or "In progress" }}</p>
+            <p><strong>Jobs scraped:</strong> {{ latest_run.jobs_scraped }}</p>
+            <p><strong>Jobs scored:</strong> {{ latest_run.jobs_scored }}</p>
+            <p><strong>Jobs filtered:</strong> {{ latest_run.jobs_filtered }}</p>
+            <p><strong>Applications attempted:</strong> {{ latest_run.applications_attempted }}</p>
+            <p><strong>Emails sent:</strong> {{ latest_run.emails_sent }}</p>
         {% else %}
-        <p class="muted">No execution history available.</p>
+            <p class="muted">No execution history available.</p>
+        {% endif %}
+    </section>
+
+        <section>
+        <h2>Latest Daily HTML Report</h2>
+
+        {% if latest_report %}
+            <p class="muted">
+                Report: {{ latest_report }}
+            </p>
+
+            <div style="width: 100%; height: 650px;">
+                <iframe
+                    src="{{ url_for('open_report', filename=latest_report) }}"
+                    title="Latest Daily Report"
+                    style="width: 100%; height: 100%; border: 1px solid #ddd; border-radius: 8px;"
+                    loading="lazy">
+                </iframe>
+            </div>
+
+            <p>
+                <a
+                    href="{{ url_for('open_report', filename=latest_report) }}"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                    Open full report in a new tab
+                </a>
+            </p>
+        {% else %}
+            <p class="muted">
+                No daily HTML report is available yet.
+            </p>
         {% endif %}
     </section>
 
 {% elif page == "jobs" %}
+
     <h2>Stored Jobs</h2>
+
     <div class="table-wrap">
-    <table>
-        <tr>
-            <th>ID</th><th>Title</th><th>Company</th>
-            <th>Location</th><th>Score</th><th>Source</th><th>URL</th>
-        </tr>
-        {% for job in rows %}
-        <tr>
-            <td>{{ job.id }}</td>
-            <td>{{ job.title }}</td>
-            <td>{{ job.company or "-" }}</td>
-            <td>{{ job.location or "-" }}</td>
-            <td>{{ job.relevance_score if job.relevance_score is not none else "-" }}</td>
-            <td>{{ job.source or "-" }}</td>
-            <td>
-                {% if job.job_url %}
-                <a href="{{ job.job_url }}" target="_blank" rel="noopener">Open</a>
-                {% else %}-{% endif %}
-            </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="7">No jobs available.</td></tr>
-        {% endfor %}
-    </table>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Company</th>
+                <th>Location</th>
+                <th>Score</th>
+                <th>Portal / Source</th>
+                <th>Application Status</th>
+                <th>Applied Date</th>
+                <th>URL</th>
+            </tr>
+
+            {% for job in rows %}
+            <tr>
+                <td>{{ job.id }}</td>
+                <td>{{ job.title }}</td>
+                <td>{{ job.company or "-" }}</td>
+                <td>{{ job.location or "-" }}</td>
+                <td>
+                    {{ job.relevance_score
+                        if job.relevance_score is not none else "-" }}
+                </td>
+                <td>{{ job.source or "-" }}</td>
+                <td>
+                    {% if job.application_status == "dry_run" %}
+                        Dry Run - Not Submitted
+                    {% else %}
+                        {{ job.application_status or "Not Applied" }}
+                    {% endif %}
+                </td>
+                <td>{{ job.applied_at or "-" }}</td>
+                <td>
+                    {% if job.job_url %}
+                        <a href="{{ job.job_url }}"
+                           target="_blank"
+                           rel="noopener noreferrer">Open</a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9">No jobs available.</td>
+            </tr>
+            {% endfor %}
+        </table>
     </div>
 
+
 {% elif page == "emails" %}
+
     <h2>Application Email Records</h2>
+
     <div class="table-wrap">
-    <table>
-        <tr><th>ID</th><th>Job ID</th><th>Subject</th><th>Type</th><th>Status</th><th>Created</th></tr>
-        {% for item in application_emails %}
-        <tr>
-            <td>{{ item.id }}</td>
-            <td>{{ item.job_id or "-" }}</td>
-            <td>{{ item.subject or "-" }}</td>
-            <td>{{ item.email_type or "-" }}</td>
-            <td>{{ item.status }}</td>
-            <td>{{ item.created_at }}</td>
-        </tr>
-        {% else %}
-        <tr><td colspan="6">No application email records.</td></tr>
-        {% endfor %}
-    </table>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Job ID</th>
+                <th>Subject</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Created</th>
+            </tr>
+
+            {% for item in application_emails %}
+            <tr>
+                <td>{{ item.id }}</td>
+                <td>{{ item.job_id or "-" }}</td>
+                <td>{{ item.subject or "-" }}</td>
+                <td>{{ item.email_type or "-" }}</td>
+                <td>{{ item.status }}</td>
+                <td>{{ item.created_at }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6">No application email records.</td>
+            </tr>
+            {% endfor %}
+        </table>
     </div>
 
     <h2>HR Follow-up Drafts</h2>
+
     <div class="table-wrap">
-    <table>
-        <tr><th>ID</th><th>Contact ID</th><th>Job ID</th><th>Subject</th><th>Status</th><th>Created</th></tr>
-        {% for item in hr_emails %}
-        <tr>
-            <td>{{ item.id }}</td>
-            <td>{{ item.hr_contact_id }}</td>
-            <td>{{ item.job_id or "-" }}</td>
-            <td>{{ item.subject or "-" }}</td>
-            <td>{{ item.status }}</td>
-            <td>{{ item.created_at }}</td>
-        </tr>
-        {% else %}
-        <tr><td colspan="6">No HR follow-up records.</td></tr>
-        {% endfor %}
-    </table>
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Contact ID</th>
+                <th>Job ID</th>
+                <th>Subject</th>
+                <th>Status</th>
+                <th>Created</th>
+            </tr>
+
+            {% for item in hr_emails %}
+            <tr>
+                <td>{{ item.id }}</td>
+                <td>{{ item.hr_contact_id }}</td>
+                <td>{{ item.job_id or "-" }}</td>
+                <td>{{ item.subject or "-" }}</td>
+                <td>{{ item.status }}</td>
+                <td>{{ item.created_at }}</td>
+            </tr>
+                        {% else %}
+            <tr>
+                <td colspan="6">No HR follow-up records.</td>
+            </tr>
+            {% endfor %}
+        </table>
     </div>
 
+{% elif page == "applications" %}
+
+    <h2>Application Lifecycle Management</h2>
+
+    <p class="muted">
+        Track application statuses and review their status-change history.
+        This page is read-only.
+    </p>
+
+    <h2>Application Status Summary</h2>
+
+    <div class="table-wrap">
+        <table>
+            <tr>
+                <th>Status</th>
+                <th>Total Applications</th>
+            </tr>
+
+            {% for item in status_counts %}
+            <tr>
+                <td>
+                    {% if item.status == "dry_run" %}
+                        Dry Run — Not Submitted
+                    {% else %}
+                        {{ item.status }}
+                    {% endif %}
+                </td>
+                <td>{{ item.total }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="2">No application records found.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <h2>Application Records</h2>
+
+    <div class="table-wrap">
+        <table>
+            <tr>
+                <th>ID</th>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Status</th>
+                <th>Method</th>
+                <th>Applied At</th>
+                <th>Created At</th>
+                <th>Updated At</th>
+            </tr>
+
+            {% for item in application_rows %}
+            <tr>
+                <td>{{ item.application_id }}</td>
+                <td>{{ item.title or "Unknown Job" }}</td>
+                <td>{{ item.company or "-" }}</td>
+                <td>
+                    {% if item.status == "dry_run" %}
+                        Dry Run — Not Submitted
+                    {% else %}
+                        {{ item.status }}
+                    {% endif %}
+                </td>
+                <td>{{ item.application_method or "-" }}</td>
+                <td>{{ item.applied_at or "-" }}</td>
+                <td>{{ item.created_at or "-" }}</td>
+                <td>{{ item.updated_at or "-" }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8">No application records found.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <h2>Application Status History</h2>
+
+    <div class="table-wrap">
+        <table>
+            <tr>
+                <th>Application ID</th>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Previous Status</th>
+                <th>New Status</th>
+                <th>Changed At</th>
+                <th>Notes</th>
+            </tr>
+
+            {% for item in history_rows %}
+            <tr>
+                <td>{{ item.application_id }}</td>
+                <td>{{ item.title or "Unknown Job" }}</td>
+                <td>{{ item.company or "-" }}</td>
+                <td>{{ item.previous_status or "-" }}</td>
+                <td>{{ item.new_status }}</td>
+                <td>{{ item.changed_at }}</td>
+                <td>{{ item.notes or "-" }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7">No status history available.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+
+
 {% elif page == "logs" %}
+
     <h2>Recent Logs</h2>
+
     <section>
         {% for entry in entries %}
-        <p>
-            <strong>{{ entry.timestamp }}</strong>
-            [{{ entry.level }}]
-            {{ entry.logger }} —
-            {{ entry.message }}
-        </p>
+            <p>
+                <strong>{{ entry.timestamp }}</strong>
+                [{{ entry.level }}]
+                {{ entry.logger }} —
+                {{ entry.message }}
+            </p>
         {% else %}
-        <p class="muted">No log entries found.</p>
+            <p class="muted">No log entries found.</p>
         {% endfor %}
     </section>
 
+
 {% elif page == "reports" %}
+
     <h2>Daily Reports</h2>
+
     <section>
         {% for report in reports %}
-        <p>
-            {{ report.date }} —
-            <a href="{{ url_for('open_report', filename=report.name) }}" target="_blank">
-                View report
-            </a>
-        </p>
+            <p>
+                {{ report.date }} —
+                <a
+                    href="{{ url_for('open_report', filename=report.name) }}"
+                    target="_blank"
+                >
+                    View report
+                </a>
+            </p>
         {% else %}
-        <p class="muted">No daily reports generated yet.</p>
+            <p class="muted">No daily reports generated yet.</p>
         {% endfor %}
     </section>
+
 {% endif %}
 
 </main>
+
 </body>
 </html>

@@ -7,6 +7,7 @@ from agent.state import AgentState
 
 from agent.nodes.memory_nodes import load_memory, save_memory
 from agent.nodes.scraper_nodes import scrape_jobs_node
+from agent.nodes.pre_filter_nodes import pre_filter_jobs_node
 from agent.nodes.scoring_nodes import score_jobs_node
 from agent.nodes.filter_nodes import filter_jobs_node
 from agent.nodes.application_nodes import apply_jobs_node
@@ -20,11 +21,12 @@ logger = logging.getLogger(__name__)
 def build_agent_graph():
     workflow = StateGraph(AgentState)
 
-    # Register all nine required nodes.
+    # Register all ten workflow nodes.
     workflow.add_node("load_memory", load_memory)
     workflow.add_node("scrape", scrape_jobs_node)
-    workflow.add_node("filter", filter_jobs_node)
+    workflow.add_node("pre_filter", pre_filter_jobs_node)
     workflow.add_node("score", score_jobs_node)
+    workflow.add_node("filter", filter_jobs_node)
     workflow.add_node("apply", apply_jobs_node)
     workflow.add_node("email", draft_application_emails_node)
     workflow.add_node("hr_drip", hr_drip_node)
@@ -34,7 +36,8 @@ def build_agent_graph():
     # Connect the workflow.
     workflow.add_edge(START, "load_memory")
     workflow.add_edge("load_memory", "scrape")
-    workflow.add_edge("scrape", "score")
+    workflow.add_edge("scrape", "pre_filter")
+    workflow.add_edge("pre_filter", "score")
     workflow.add_edge("score", "filter")
     workflow.add_edge("filter", "apply")
     workflow.add_edge("apply", "email")
@@ -45,7 +48,7 @@ def build_agent_graph():
 
     compiled_graph = workflow.compile()
 
-    logger.info("Nine-node LangGraph workflow compiled successfully")
+    logger.info("Ten-node LangGraph workflow compiled successfully")
 
     return compiled_graph
 

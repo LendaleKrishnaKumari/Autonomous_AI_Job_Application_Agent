@@ -61,7 +61,18 @@ def test_agent_state_supports_initialization():
     assert state["errors"] == []
 
 
-def test_agent_state_has_all_28_fields():
+def test_agent_state_has_all_37_fields():
     """Verify the expected number of state fields."""
 
-    assert len(AgentState.__annotations__) == 28
+    assert len(AgentState.__annotations__) == 37
+
+    assert "pre_filtered_jobs" in AgentState.__annotations__
+    assert "jobs_pre_filtered" in AgentState.__annotations__
+    assert "manual_review_jobs" in AgentState.__annotations__
+    assert "ineligible_jobs" in AgentState.__annotations__
+    assert "intelligence_analyzed" in AgentState.__annotations__
+
+    # Reporting fields
+    assert "explanation_path" in AgentState.__annotations__
+    assert "application_lifecycle" in AgentState.__annotations__
+    assert "seven_day_trend" in AgentState.__annotations__

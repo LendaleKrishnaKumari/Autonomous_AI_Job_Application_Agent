@@ -190,6 +190,9 @@ def main():
             print(f"      {component}: {score}")
 
         print(f"   Fit Category: {fit['fit_category']}")
+        print(f"   Evidence Status: {fit.get('evidence_status', 'Not Available')}")
+        print(f"   Evidence Coverage: {fit.get('evidence_coverage', 0.0)}%")
+
         print("   Assessment Status:")
         print(f"      Experience: {fit['assessment_status']['experience']}")
         print(f"      Qualifications: {fit['assessment_status']['qualifications']}")

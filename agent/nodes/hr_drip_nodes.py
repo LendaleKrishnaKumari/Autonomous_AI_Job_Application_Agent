@@ -60,7 +60,8 @@ def hr_drip_node(state: dict) -> dict:
         applications = state.get("application_results", [])
 
         for application in applications:
-            if application.get("status") != "dry_run":
+            # Follow-ups are only appropriate after a real application.
+            if application.get("status") != "applied":
                 continue
 
             job_id = application.get("job_id")

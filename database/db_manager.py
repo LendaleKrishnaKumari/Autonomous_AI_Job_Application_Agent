@@ -14,6 +14,7 @@ from pathlib import Path
 from contextlib import contextmanager
 
 from config import settings
+from intelligence.application_lifecycle import is_valid_transition
 
 
 # ==========================================================
@@ -95,6 +96,25 @@ def init_db():
             )
         """)
 
+
+        # --------------------------------------------------
+        # APPLICATION STATUS HISTORY
+        # --------------------------------------------------
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS application_status_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                application_id INTEGER NOT NULL,
+                previous_status TEXT,
+                new_status TEXT NOT NULL,
+                notes TEXT,
+                changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (application_id)
+                    REFERENCES applications(id)
+                    ON DELETE CASCADE
+            )
+        """)
+
+
         # --------------------------------------------------
         # CONTACTS
         # --------------------------------------------------
@@ -132,6 +152,21 @@ def init_db():
                     ON DELETE SET NULL
             )
         """)
+
+                # --------------------------------------------------
+        # EMAIL SCHEMA MIGRATION
+        # --------------------------------------------------
+        existing_email_columns = {
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(emails)"
+            ).fetchall()
+        }
+
+        if "recipient_email" not in existing_email_columns:
+            conn.execute(
+                "ALTER TABLE emails ADD COLUMN recipient_email TEXT"
+            )
 
         # --------------------------------------------------
         # RUN HISTORY
@@ -200,6 +235,33 @@ def init_db():
             )
         """)
 
+
+        # --------------------------------------------------
+        # DAILY STATISTICS SCHEMA MIGRATION
+        # --------------------------------------------------
+        existing_columns = {
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(daily_stats)"
+            ).fetchall()
+        }
+
+        new_columns = {
+            "eligible_jobs": "INTEGER DEFAULT 0",
+            "manual_review_jobs": "INTEGER DEFAULT 0",
+            "ineligible_jobs": "INTEGER DEFAULT 0",
+            "intelligence_analyzed": "INTEGER DEFAULT 0",
+            "average_job_fit_score": "REAL DEFAULT 0",
+        }
+
+        for column_name, column_type in new_columns.items():
+            if column_name not in existing_columns:
+                conn.execute(
+                    f"ALTER TABLE daily_stats ADD COLUMN "
+                    f"{column_name} {column_type}"
+                )
+
+
         # --------------------------------------------------
         # DRIP OUTREACH
         # --------------------------------------------------
@@ -263,6 +325,7 @@ def init_db():
         """)
 
     print(f"Database initialized: {DATABASE_PATH}")
+
 
 
 # ==========================================================
@@ -431,19 +494,67 @@ def create_application(job_id, status="pending", method=None, notes=None):
         return cursor.lastrowid
 
 
-def update_application_status(job_id, status, notes=None):
-    """Update the status of an application."""
 
-    execute_query(
-        """
-        UPDATE applications
-        SET status = ?,
-            notes = COALESCE(?, notes),
-            updated_at = CURRENT_TIMESTAMP
-        WHERE job_id = ?
-        """,
-        (status, notes, job_id)
-    )
+def update_application_status(job_id, status, notes=None):
+    """
+    Update an application's status and record its history
+    atomically in a single database transaction.
+    """
+
+    with get_connection() as conn:
+
+        application = conn.execute(
+            """
+            SELECT id, status
+            FROM applications
+            WHERE job_id = ?
+            """,
+            (job_id,),
+        ).fetchone()
+
+        if application is None:
+            return False
+
+        application_id = application["id"]
+        previous_status = application["status"]
+
+        if previous_status == status:
+            return False
+
+        cursor = conn.execute(
+            """
+            UPDATE applications
+            SET status = ?,
+                notes = COALESCE(?, notes),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE job_id = ?
+            """,
+            (status, notes, job_id),
+        )
+
+        if cursor.rowcount == 0:
+            return False
+
+        conn.execute(
+            """
+            INSERT INTO application_status_history (
+                application_id,
+                previous_status,
+                new_status,
+                notes
+            )
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                application_id,
+                previous_status,
+                status,
+                notes,
+            ),
+        )
+
+        return True
+
 
 
 def get_application_by_job_id(job_id):
@@ -454,6 +565,141 @@ def get_application_by_job_id(job_id):
         (job_id,)
     )
 
+
+
+def transition_application_status(job_id, new_status, notes=None):
+    """
+    Perform a validated application lifecycle transition.
+
+    Updates the application and records its status history
+    atomically in one database transaction.
+
+    Returns:
+        True: Transition completed successfully.
+        False: Application missing or transition invalid.
+    """
+
+    with get_connection() as conn:
+
+        application = conn.execute(
+            """
+            SELECT id, status
+            FROM applications
+            WHERE job_id = ?
+            """,
+            (job_id,),
+        ).fetchone()
+
+        if application is None:
+            return False
+
+        application_id = application["id"]
+        previous_status = application["status"]
+
+        # Validate the lifecycle transition.
+        if not is_valid_transition(previous_status, new_status):
+            return False
+
+        cursor = conn.execute(
+            """
+            UPDATE applications
+            SET status = ?,
+                notes = COALESCE(?, notes),
+                applied_at = CASE
+                    WHEN ? = 'applied'
+                    THEN COALESCE(applied_at, CURRENT_TIMESTAMP)
+                    ELSE applied_at
+                END,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (new_status, notes, new_status, application_id),
+        )
+
+        if cursor.rowcount == 0:
+            return False
+
+        # Record the transition in the same transaction.
+        conn.execute(
+            """
+            INSERT INTO application_status_history (
+                application_id,
+                previous_status,
+                new_status,
+                notes
+            )
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                application_id,
+                previous_status,
+                new_status,
+                notes,
+            ),
+        )
+
+        return True
+
+
+# ==========================================================
+# APPLICATION STATUS HISTORY OPERATIONS
+# ==========================================================
+
+def record_application_status_change(
+    application_id,
+    previous_status,
+    new_status,
+    notes=None,
+):
+    """Record an application status transition."""
+
+    return execute_query(
+        """
+        INSERT INTO application_status_history (
+            application_id,
+            previous_status,
+            new_status,
+            notes
+        )
+        VALUES (?, ?, ?, ?)
+        """,
+        (
+            application_id,
+            previous_status,
+            new_status,
+            notes,
+        ),
+    )
+
+
+def get_application_status_history(application_id):
+    """Retrieve status history for one application."""
+
+    return fetch_all(
+        """
+        SELECT *
+        FROM application_status_history
+        WHERE application_id = ?
+        ORDER BY changed_at ASC, id ASC
+        """,
+        (application_id,),
+    )
+
+
+def get_all_application_status_history():
+    """Retrieve status history for all applications."""
+
+    return fetch_all(
+        """
+        SELECT
+            history.*,
+            applications.job_id
+        FROM application_status_history AS history
+        JOIN applications
+            ON applications.id = history.application_id
+        ORDER BY history.changed_at DESC, history.id DESC
+        """
+    )
 
 # ==========================================================
 # RUN TRACKING OPERATIONS

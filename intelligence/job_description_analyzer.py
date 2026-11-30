@@ -231,7 +231,7 @@ DEGREE_PATTERNS = {
     ],
 
     "B.E.": [
-        r"\bB\.?\s*E\.?\b",
+        r"\bB\.\s*E\.?\b",
         r"\bBachelor of Engineering\b",
     ],
 
@@ -296,10 +296,6 @@ BRANCH_PATTERNS = {
         r"\bcomputer science and engineering\b",
     ],
 
-    "IT": [
-        r"\binformation technology\b",
-        r"\bIT\b",
-    ],
 
     "ECE": [
         r"\belectronics and communication\b",
@@ -343,10 +339,6 @@ BRANCH_PATTERNS = {
         r"\bchemical engineering\b",
     ],
 
-    "Engineering": [
-        r"\bengineering\b",
-    ],
-
     "Mathematics": [
         r"\bmathematics\b",
         r"\bmath\b",
@@ -368,7 +360,7 @@ EDUCATION_LEVEL_PATTERNS = {
         r"\bbachelor\b",
         r"\bB\.?\s*Tech\b",
         r"\bBTech\b",
-        r"\bB\.?\s*E\.?\b",
+        r"\bB\.\s*E\.?\b",
         r"\bB\.?\s*Sc\.?\b",
         r"\bBCA\b",
     ],

@@ -1,10 +1,14 @@
-from scoring.job_filter import filter_jobs
+
+from scoring.job_filter import (
+    pre_score_filter_jobs,
+    filter_jobs,
+)
 
 
 def create_job(
     title,
     company,
-    score,
+    score=0,
     experience="entry-level",
     description="Python developer position",
     url="",
@@ -25,92 +29,93 @@ def create_job(
     }
 
 
-def test_job_filter():
-
+def test_pre_score_filter_jobs():
     jobs = [
-        # Eligible job
         create_job(
             "Python Developer",
             "Company A",
-            85,
             url="https://example.com/job1",
         ),
-
-        # Score below threshold
-        create_job(
-            "Java Developer",
-            "Company B",
-            25,
-            url="https://example.com/job2",
-        ),
-
-        # Senior role
         create_job(
             "Senior AI Engineer",
-            "Company C",
-            90,
-            experience="senior",
-            url="https://example.com/job3",
+            "Company B",
+            url="https://example.com/job2",
         ),
-
-        # Missing description
         create_job(
             "ML Engineer",
-            "Company D",
-            80,
+            "Company C",
             description="",
+            url="https://example.com/job3",
+        ),
+        create_job(
+            "Accountant",
+            "Company D",
             url="https://example.com/job4",
         ),
-
-        # Duplicate of first job
         create_job(
             "Python Developer",
             "Company A",
-            85,
             url="https://example.com/job1",
         ),
-
-        # Another eligible job
         create_job(
             "Data Scientist",
             "Company E",
-            70,
             url="https://example.com/job5",
+        ),
+    ]
+
+    filtered = pre_score_filter_jobs(jobs)
+
+    assert len(filtered) == 2
+    assert filtered[0]["title"] == "Python Developer"
+    assert filtered[1]["title"] == "Data Scientist"
+
+    urls = [job["url"] for job in filtered]
+    assert len(urls) == len(set(urls))
+
+
+def test_post_score_filter_jobs():
+    jobs = [
+        create_job(
+            "Python Developer",
+            "Company A",
+            score=85,
+        ),
+        create_job(
+            "Java Developer",
+            "Company B",
+            score=25,
+        ),
+        create_job(
+            "AI Engineer",
+            "Company C",
+            score=90,
+            experience="senior",
+        ),
+        create_job(
+            "Data Scientist",
+            "Company D",
+            score=70,
         ),
     ]
 
     filtered = filter_jobs(jobs)
 
-    print("\n========== JOB FILTER RESULTS ==========\n")
-
-    for job in filtered:
-        print(
-            f"{job['title']} | "
-            f"{job['company']} | "
-            f"Score: {job['match_score']}"
-        )
-
-    # Expected qualified jobs
     assert len(filtered) == 2
-
     assert filtered[0]["title"] == "Python Developer"
     assert filtered[1]["title"] == "Data Scientist"
 
-    # All retained jobs must meet minimum score
     assert all(job["match_score"] >= 40 for job in filtered)
-
-    # Senior jobs must be rejected
     assert all(
-        job["match_details"]["experience"]["experience_category"] != "senior"
+        job["match_details"]["experience"]["experience_category"]
+        != "senior"
         for job in filtered
     )
 
-    # Duplicate jobs must be removed
-    urls = [job["url"] for job in filtered]
-    assert len(urls) == len(set(urls))
 
-    print("\nAll job filtering tests passed!")
+def test_pre_score_filter_empty_input():
+    assert pre_score_filter_jobs([]) == []
 
 
-if __name__ == "__main__":
-    test_job_filter()
+def test_post_score_filter_empty_input():
+    assert filter_jobs([]) == []

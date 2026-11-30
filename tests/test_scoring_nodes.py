@@ -4,6 +4,17 @@ from unittest.mock import patch
 from agent.nodes.scoring_nodes import score_jobs_node
 
 
+import pytest
+
+from config import settings
+
+
+@pytest.fixture(autouse=True)
+def disable_gemini_for_scoring_node_tests(monkeypatch):
+    """Prevent unit tests from making real Gemini API calls."""
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+
+
 def test_scoring_node_success():
     raw_jobs = [
         {"title": "Python Developer"},
@@ -84,3 +95,117 @@ def test_scoring_node_preserves_existing_warnings():
 
     assert result["warnings"] == ["Previous warning"]
     assert result["jobs_scored"] == 1
+
+
+
+def test_persist_scored_job_updates_existing_record():
+    from agent.nodes.scoring_nodes import persist_scored_jobs
+
+    scored_jobs = [{
+        "job_hash": "test-hash-123",
+        "title": "Python Developer",
+        "match_score": 85,
+        "scoring_method": "gemini",
+        "match_details": {
+            "skills": 9,
+            "role": 8,
+            "matched_skills": ["Python"],
+            "missing_skills": ["Docker"],
+            "explanation": "Good match",
+        },
+    }]
+
+    with (
+        patch("agent.nodes.scoring_nodes.db_manager.init_db"),
+        patch(
+            "agent.nodes.scoring_nodes.db_manager.get_job_by_hash",
+            return_value={"id": 101},
+        ),
+        patch(
+            "agent.nodes.scoring_nodes.db_manager.update_job_score"
+        ) as mock_update,
+    ):
+        persisted, failed = persist_scored_jobs(scored_jobs)
+
+    assert persisted == 1
+    assert failed == 0
+
+    mock_update.assert_called_once()
+    kwargs = mock_update.call_args.kwargs
+
+    assert kwargs["job_id"] == 101
+    assert kwargs["relevance_score"] == 85
+    assert kwargs["score_breakdown"]["scoring_method"] == "gemini"
+
+
+def test_persist_scored_job_inserts_new_record():
+    from agent.nodes.scoring_nodes import persist_scored_jobs
+
+    scored_jobs = [{
+        "job_hash": "new-job-hash",
+        "title": "AI Engineer",
+        "match_score": 90,
+        "match_details": {"skills": 9},
+    }]
+
+    with (
+        patch("agent.nodes.scoring_nodes.db_manager.init_db"),
+        patch(
+            "agent.nodes.scoring_nodes.db_manager.get_job_by_hash",
+            return_value=None,
+        ),
+        patch(
+            "agent.nodes.scoring_nodes.db_manager.insert_job",
+            return_value=202,
+        ) as mock_insert,
+        patch(
+            "agent.nodes.scoring_nodes.db_manager.update_job_score"
+        ) as mock_update,
+    ):
+        persisted, failed = persist_scored_jobs(scored_jobs)
+
+    assert persisted == 1
+    assert failed == 0
+    mock_insert.assert_called_once_with(scored_jobs[0])
+    assert mock_update.call_args.kwargs["job_id"] == 202
+
+
+def test_persist_scored_job_handles_database_failure():
+    from agent.nodes.scoring_nodes import persist_scored_jobs
+
+    scored_jobs = [{
+        "job_hash": "failure-hash",
+        "title": "ML Engineer",
+        "match_score": 80,
+        "match_details": {},
+    }]
+
+    with (
+        patch("agent.nodes.scoring_nodes.db_manager.init_db"),
+        patch(
+            "agent.nodes.scoring_nodes.db_manager.get_job_by_hash",
+            side_effect=Exception("Database unavailable"),
+        ),
+    ):
+        persisted, failed = persist_scored_jobs(scored_jobs)
+
+    assert persisted == 0
+    assert failed == 1
+
+
+def test_persist_scored_jobs_skips_jobs_without_hash():
+    from agent.nodes.scoring_nodes import persist_scored_jobs
+
+    scored_jobs = [{
+        "title": "Python Developer",
+        "match_score": 80,
+    }]
+
+    with patch(
+        "agent.nodes.scoring_nodes.db_manager.init_db"
+    ) as mock_init:
+        persisted, failed = persist_scored_jobs(scored_jobs)
+
+    assert persisted == 0
+    assert failed == 0
+    mock_init.assert_not_called()

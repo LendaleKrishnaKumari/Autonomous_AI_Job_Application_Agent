@@ -317,6 +317,47 @@ def assess_qualification_status(
 
 
 
+
+
+# Minimum proportion of the original scoring evidence required for a fit category.
+MIN_EVIDENCE_COVERAGE = 60.0
+
+
+def _has_qualification_requirements(job_qualifications: dict) -> bool:
+    categories = ("degrees", "branches", "education_levels", "certifications")
+    return any(
+        isinstance(job_qualifications.get(category), (list, tuple, set))
+        and any(value for value in job_qualifications.get(category, []))
+        for category in categories
+    )
+
+
+def calculate_evidence_weighted_fit_score(scores: dict) -> tuple[float, dict]:
+    """Calculate a score using only components supported by evidence."""
+    available = {
+        name: (score, JOB_FIT_WEIGHTS[name])
+        for name, score in scores.items()
+        if name in JOB_FIT_WEIGHTS and score is not None
+    }
+
+    if not available:
+        return 0.0, {}
+
+    total_weight = sum(weight for _, weight in available.values())
+
+    effective_weights = {
+        name: round(weight / total_weight, 4)
+        for name, (_, weight) in available.items()
+    }
+
+    score = sum(
+        component_score * effective_weights[name]
+        for name, (component_score, _) in available.items()
+    )
+
+    return round(score, 2), effective_weights
+
+
 def analyze_job_fit(
     skill_gap_summary,
     job_qualifications,
@@ -327,38 +368,67 @@ def analyze_job_fit(
     job_skills,
     candidate_projects,
 ):
-    """Generate a complete job fit analysis."""
+    """Generate a complete evidence-aware job fit analysis."""
 
     skills_score = calculate_skills_fit_score(skill_gap_summary)
 
-    qualifications_score = calculate_qualification_fit_score(
-        job_qualifications,
-        candidate_education,
-        candidate_certifications,
+    qualifications_score = (
+        calculate_qualification_fit_score(
+            job_qualifications,
+            candidate_education,
+            candidate_certifications,
+        )
+        if _has_qualification_requirements(job_qualifications)
+        else None
     )
 
-    experience_score = calculate_experience_fit_score(
-        required_years,
-        candidate_years,
+    experience_score = (
+        calculate_experience_fit_score(required_years, candidate_years)
+        if required_years is not None and required_years > 0
+        else None
     )
 
-    project_score = calculate_project_relevance_score(
-        job_skills,
-        candidate_projects,
+    project_score = (
+        calculate_project_relevance_score(job_skills, candidate_projects)
+        if job_skills
+        else None
     )
 
-    overall_score = calculate_weighted_fit_score(
-        skills_score,
-        qualifications_score,
-        experience_score,
-        project_score,
+    score_breakdown = {
+        "skills": skills_score,
+        "qualifications": qualifications_score,
+        "experience": experience_score,
+        "project_relevance": project_score,
+    }
+
+    overall_score, effective_weights = calculate_evidence_weighted_fit_score(
+        score_breakdown
     )
 
-    fit_category = classify_job_fit_score(overall_score)
+    evidence_coverage = round(
+        sum(
+            JOB_FIT_WEIGHTS[name]
+            for name, score in score_breakdown.items()
+            if score is not None
+        ) * 100,
+        2,
+    )
+
+    evidence_status = (
+        "Sufficient Evidence"
+        if evidence_coverage >= MIN_EVIDENCE_COVERAGE
+        else "Insufficient Evidence"
+    )
+
+    fit_category = (
+        classify_job_fit_score(overall_score)
+        if evidence_status == "Sufficient Evidence"
+        else "Insufficient Evidence"
+    )
 
     experience_status = assess_experience_status(
-    required_years,
-    candidate_years,
+        required_years,
+        candidate_years,
     )
 
     qualification_status = assess_qualification_status(
@@ -370,15 +440,13 @@ def analyze_job_fit(
     return {
         "overall_score": overall_score,
         "fit_category": fit_category,
+        "evidence_coverage": evidence_coverage,
+        "evidence_status": evidence_status,
         "assessment_status": {
             "experience": experience_status,
             "qualifications": qualification_status,
         },
-        "score_breakdown": {
-            "skills": skills_score,
-            "qualifications": qualifications_score,
-            "experience": experience_score,
-            "project_relevance": project_score,
-        },
+        "score_breakdown": score_breakdown,
         "weights": JOB_FIT_WEIGHTS,
+        "effective_weights": effective_weights,
     }

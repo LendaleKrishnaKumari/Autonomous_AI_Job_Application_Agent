@@ -132,46 +132,42 @@ def determine_readiness_decision(fit_score, eligibility_status):
 
 
 
+
 def generate_application_strategy(
     fit_score,
     eligibility_status=None,
+    evidence_status=None,
 ):
     """
-    Generate an application strategy using job fit
-    and optional location/work authorization eligibility.
+    Generate an application strategy using job fit,
+    eligibility, and available evidence.
 
-    Existing behavior is preserved when eligibility
-    information is not supplied.
+    Insufficient evidence requires manual review.
+    Ineligible status always takes precedence.
     """
 
     priority = determine_application_priority(fit_score)
 
-    # Preserve backward compatibility.
-    if eligibility_status is None:
-        decision = determine_application_decision(fit_score)
-        actions = generate_recommended_actions(fit_score)
-        reason = generate_strategy_reason(fit_score)
-
-    else:
-        decision = determine_readiness_decision(
-            fit_score,
-            eligibility_status,
+    # Ineligible jobs must always be skipped.
+    if eligibility_status == "Ineligible":
+        decision = DECISION_SKIP
+        priority = PRIORITY_LOW
+        actions = [
+            "Do not proceed with this application",
+            "Review the employer's location restrictions",
+            "Focus on eligible opportunities",
+        ]
+        reason = (
+            "Application not recommended because the job "
+            "is marked as ineligible based on location "
+            "or work authorization requirements."
         )
 
-        if eligibility_status == "Ineligible":
-            priority = PRIORITY_LOW
-            actions = [
-                "Do not proceed with this application",
-                "Review the employer's location restrictions",
-                "Focus on eligible opportunities",
-            ]
-            reason = (
-                "Application not recommended because the job "
-                "is marked as ineligible based on location "
-                "or work authorization requirements."
-            )
+    # Uncertain or unknown eligibility requires review.
+    elif eligibility_status in ("Uncertain", "Unknown"):
+        decision = DECISION_REVIEW
 
-        elif eligibility_status == "Uncertain":
+        if eligibility_status == "Uncertain":
             actions = [
                 "Verify location eligibility with the employer",
                 "Confirm work authorization requirements",
@@ -182,8 +178,7 @@ def generate_application_strategy(
                 "because location or work authorization "
                 "eligibility is uncertain."
             )
-
-        elif eligibility_status == "Unknown":
+        else:
             actions = [
                 "Verify location and work authorization eligibility",
                 "Contact the employer for clarification",
@@ -194,13 +189,31 @@ def generate_application_strategy(
                 "unrecognized. Manual verification is required."
             )
 
-        else:
-            actions = generate_recommended_actions(fit_score)
-            reason = generate_strategy_reason(fit_score)
+    # Insufficient job information must not cause an automatic skip.
+    elif evidence_status == "Insufficient Evidence":
+        decision = DECISION_REVIEW
+        priority = PRIORITY_LOW
+        actions = [
+            "Review the complete job description",
+            "Verify required skills, qualifications, and experience",
+            "Reassess fit when sufficient job information is available",
+        ]
+        reason = (
+            "Insufficient job-description evidence is available "
+            "to assess the candidate's fit reliably. "
+            "Manual review is required before making an application decision."
+        )
+
+    # Preserve the existing fit-based behavior.
+    else:
+        decision = determine_application_decision(fit_score)
+        actions = generate_recommended_actions(fit_score)
+        reason = generate_strategy_reason(fit_score)
 
     return {
         "fit_score": fit_score,
         "eligibility_status": eligibility_status,
+        "evidence_status": evidence_status,
         "decision": decision,
         "priority": priority,
         "recommended_actions": actions,

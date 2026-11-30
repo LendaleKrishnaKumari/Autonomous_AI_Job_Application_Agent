@@ -9,6 +9,7 @@ from agent.nodes.report_nodes import generate_daily_report
 from config import settings
 from config.logging_config import setup_logging
 from database import db_manager
+from agent.report_email_sender import send_daily_report_email
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,7 @@ def run_agent(dry_run=None):
         "hr_drips_sent": 0,
         "jobs_scraped": 0,
         "jobs_filtered": 0,
+        "jobs_analyzed": 0,
         "jobs_scored": 0,
         "errors": [],
         "warnings": [],
@@ -112,6 +114,36 @@ def run_agent(dry_run=None):
                     status,
                     report_path,
                 )
+
+                # Send the final daily HTML report when explicitly enabled.
+                try:
+                    email_result = send_daily_report_email(
+                        html_report=report_html,
+                        run_id=run_id,
+                    )
+
+                    if email_result["sent"]:
+                        logger.info(
+                            "Daily report email delivered to %s",
+                            email_result["recipient"],
+                        )
+                        result["report_email_sent"] = True
+                    else:
+                        logger.info(
+                            "Daily report email not sent: %s",
+                            email_result["reason"],
+                        )
+                        result["report_email_sent"] = False
+
+                except Exception as email_error:
+                    logger.exception(
+                        "Unexpected daily report email error for run_id=%s",
+                        run_id,
+                    )
+                    result["report_email_sent"] = False
+                    result.setdefault("warnings", []).append(
+                        f"Daily report email failed: {email_error}"
+                    )
 
             except Exception as report_error:
                 logger.exception(

@@ -610,3 +610,62 @@ def test_uk_residence_restriction_without_sponsorship_is_ineligible():
     )
 
     assert result["status"] == "Ineligible"
+
+
+from intelligence.location_eligibility_analyzer import resolve_location_country
+
+
+# --------------------------------------------------
+# Location Country Resolution Tests
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "location, expected_country",
+    [
+        ("Hamburg", "germany"),
+        ("Berlin", "germany"),
+        ("Munich", "germany"),
+        ("Paris", "france"),
+        ("Lyon", "france"),
+        ("London", "united kingdom"),
+        ("Amsterdam", "netherlands"),
+        ("Rotterdam", "netherlands"),
+        ("Zürich", "switzerland"),
+        ("Basel", "switzerland"),
+        ("Hyderabad", "india"),
+        ("London, Ireland", "ireland"),
+        ("Paris, France", "france"),
+        ("Amsterdam, Noord-Holland, Netherlands", "netherlands"),
+    ],
+)
+def test_resolve_location_country(location, expected_country):
+    assert resolve_location_country(location) == expected_country
+
+
+def test_resolve_unknown_location():
+    assert resolve_location_country("Unknown City") is None
+
+
+def test_resolve_ambiguous_location():
+    assert resolve_location_country("Freiburg-Basel") is None
+
+
+# --------------------------------------------------
+# Country Compatibility Tests
+# --------------------------------------------------
+
+@pytest.mark.parametrize(
+    "location, expected",
+    [
+        ("Hamburg", "Incompatible"),
+        ("Paris, France", "Incompatible"),
+        ("Amsterdam", "Incompatible"),
+        ("Zürich", "Incompatible"),
+        ("Hyderabad", "Compatible"),
+        ("London, Ireland", "Incompatible"),
+        ("Unknown City", "Uncertain"),
+        ("Freiburg-Basel", "Uncertain"),
+    ],
+)
+def test_city_location_compatibility(location, expected):
+    assert assess_location_compatibility(location, "India") == expected

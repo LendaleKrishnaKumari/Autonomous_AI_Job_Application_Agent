@@ -1,20 +1,102 @@
 
 import logging
 
+from database import db_manager
 from scoring.job_ranker import rank_jobs
+from scoring.llm_job_scorer import score_jobs_with_llm
 
 logger = logging.getLogger(__name__)
 
 
-def score_jobs_node(state: dict) -> dict:
-    """
-    Score and rank scraped jobs using the existing scoring engine.
-    Store the results in the shared AgentState.
-    """
-    try:
-        raw_jobs = state.get("raw_jobs", [])
+def persist_scored_jobs(scored_jobs: list) -> tuple[int, int]:
+    """Save scored jobs and their score breakdowns into SQLite.
 
-        scored_jobs = rank_jobs(raw_jobs)
+    Returns:
+        Tuple containing (persisted_count, failed_count).
+    """
+    jobs_with_hash = [
+        job for job in scored_jobs
+        if job.get("job_hash")
+    ]
+
+    if not jobs_with_hash:
+        return 0, 0
+
+    db_manager.init_db()
+
+    persisted_count = 0
+    failed_count = 0
+
+    for job in jobs_with_hash:
+        job_hash = job["job_hash"]
+
+        try:
+            stored_job = db_manager.get_job_by_hash(job_hash)
+
+            if stored_job is None:
+                job_id = db_manager.insert_job(job)
+
+                # Handle a duplicate inserted concurrently.
+                if job_id is None:
+                    stored_job = db_manager.get_job_by_hash(job_hash)
+                    if stored_job is None:
+                        raise RuntimeError(
+                            "Could not retrieve inserted job."
+                        )
+                    job_id = stored_job["id"]
+            else:
+                job_id = stored_job["id"]
+
+            score = job.get("match_score")
+
+            if score is None:
+                raise ValueError("Job has no match_score.")
+
+            breakdown = dict(job.get("match_details") or {})
+            breakdown["scoring_method"] = job.get(
+                "scoring_method",
+                breakdown.get("scoring_method", "unknown"),
+            )
+
+            db_manager.update_job_score(
+                job_id=job_id,
+                relevance_score=score,
+                score_breakdown=breakdown,
+            )
+
+            persisted_count += 1
+
+        except Exception:
+            failed_count += 1
+            logger.exception(
+                "Failed to persist score for job %s",
+                job_hash,
+            )
+
+    logger.info(
+        "Score persistence completed: %d saved, %d failed",
+        persisted_count,
+        failed_count,
+    )
+
+    return persisted_count, failed_count
+
+
+
+def score_jobs_node(state: dict) -> dict:
+    """Score pre-filtered jobs using Gemini, with rule-based fallback."""
+    try:
+        # Prefer pre-filtered jobs.
+        # Retain backward compatibility for older callers and tests.
+        if "pre_filtered_jobs" in state:
+            jobs_to_score = state.get("pre_filtered_jobs") or []
+        else:
+            jobs_to_score = state.get("raw_jobs", [])
+
+        scored_jobs = score_jobs_with_llm(
+            jobs_to_score,
+            fallback_ranker=rank_jobs,
+        )
 
         logger.info(
             "Scoring completed: %d jobs scored",
@@ -23,8 +105,32 @@ def score_jobs_node(state: dict) -> dict:
 
         warnings = list(state.get("warnings", []))
 
-        if raw_jobs and not scored_jobs:
+        if jobs_to_score and not scored_jobs:
             warnings.append("No jobs were successfully scored.")
+
+        if any(
+            job.get("scoring_method") == "rule_based_fallback"
+            for job in scored_jobs
+        ):
+            warnings.append(
+                "Rule-based fallback scoring was used for "
+                "one or more jobs."
+            )
+
+        persisted_count, failed_count = persist_scored_jobs(
+            scored_jobs
+        )
+
+        if failed_count:
+            warnings.append(
+                f"Score persistence failed for {failed_count} job(s)."
+            )
+
+        if persisted_count:
+            logger.info(
+                "Persisted scores for %d jobs",
+                persisted_count,
+            )
 
         return {
             "scored_jobs": scored_jobs,

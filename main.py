@@ -42,6 +42,7 @@ def main():
         print(f"Jobs scraped: {result.get('jobs_scraped', 0)}")
         print(f"Jobs scored: {result.get('jobs_scored', 0)}")
         print(f"Jobs filtered: {result.get('jobs_filtered', 0)}")
+        print(f"Jobs analyzed: {result.get('jobs_analyzed', 0)}")
         print(
             "Applications attempted:",
             result.get("applications_attempted", 0),

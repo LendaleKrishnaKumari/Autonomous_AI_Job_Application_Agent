@@ -20,9 +20,13 @@ class AgentState(TypedDict, total=False):
 
     # Job processing
     raw_jobs: list[dict[str, Any]]
+    pre_filtered_jobs: list[dict[str, Any]]
     filtered_jobs: list[dict[str, Any]]
     scored_jobs: list[dict[str, Any]]
     eligible_jobs: list[dict[str, Any]]
+    manual_review_jobs: list[dict[str, Any]]
+    ineligible_jobs: list[dict[str, Any]]
+    intelligence_analyzed: int
 
     # Applications
     applications: list[dict[str, Any]]
@@ -41,13 +45,18 @@ class AgentState(TypedDict, total=False):
 
     # Execution counts
     jobs_scraped: int
+    jobs_pre_filtered: int
     jobs_filtered: int
+    jobs_analyzed: int
     jobs_scored: int
 
     # Reporting
     report_html: str
     report_path: str
+    explanation_path: str
     run_summary: dict[str, Any]
+    application_lifecycle: dict[str, Any]
+    seven_day_trend: list[dict[str, Any]]
 
     # Errors and warnings
     errors: list[str]

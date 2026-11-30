@@ -66,13 +66,196 @@ def classify_location(location: str | None) -> str:
 
 
 
+# Country aliases used by job-location recognition.
+COUNTRY_ALIASES = {
+    "germany": "germany",
+    "deutschland": "germany",
+    "de": "germany",
+
+    "france": "france",
+    "fr": "france",
+
+    "united kingdom": "united kingdom",
+    "uk": "united kingdom",
+    "gb": "united kingdom",
+    "great britain": "united kingdom",
+    "england": "united kingdom",
+
+    "netherlands": "netherlands",
+    "the netherlands": "netherlands",
+    "nederland": "netherlands",
+
+    "switzerland": "switzerland",
+    "schweiz": "switzerland",
+    "suisse": "switzerland",
+
+    "united states": "united states",
+    "usa": "united states",
+    "us": "united states",
+    "canada": "canada",
+    "india": "india",
+    "philippines": "philippines",
+    "ireland": "ireland",
+    "australia": "australia",
+    "singapore": "singapore",
+}
+
+# City names found in the current job database.
+CITY_COUNTRIES = {
+    # India
+    "hyderabad": "india",
+    # Germany
+    "aachen": "germany",
+    "ansbach": "germany",
+    "augsburg": "germany",
+    "bad oeynhausen": "germany",
+    "berlin": "germany",
+    "bonn": "germany",
+    "celle": "germany",
+    "cologne": "germany",
+    "köln": "germany",
+    "dortmund": "germany",
+    "düsseldorf": "germany",
+    "frankfurt": "germany",
+    "frankfurt am main": "germany",
+    "freiburg": "germany",
+    "garbsen": "germany",
+    "hamburg": "germany",
+    "hanover": "germany",
+    "heidelberg": "germany",
+    "kitzingen": "germany",
+    "lindau": "germany",
+    "ludwigsburg": "germany",
+    "mainz": "germany",
+    "munich": "germany",
+    "münchen": "germany",
+    "nuremberg": "germany",
+    "oberkochen": "germany",
+    "offenbach": "germany",
+    "osnabrück": "germany",
+    "paderborn": "germany",
+    "rostock": "germany",
+    "stuttgart": "germany",
+    "ulm": "germany",
+    "viernheim": "germany",
+    "würzburg": "germany",
+
+    # France
+    "paris": "france",
+    "lyon": "france",
+    "bordeaux": "france",
+    "caen": "france",
+    "berre-l'étang": "france",
+    "boulogne-billancourt": "france",
+    "levallois-perret": "france",
+    "quimper": "france",
+    "saint-denis": "france",
+    "toulouse": "france",
+
+    # United Kingdom
+    "london": "united kingdom",
+    "manchester": "united kingdom",
+    "leeds": "united kingdom",
+    "bristol": "united kingdom",
+    "newcastle": "united kingdom",
+    "edinburgh": "united kingdom",
+    "glasgow": "united kingdom",
+    "birmingham": "united kingdom",
+    "bracknell": "united kingdom",
+    "winnersh": "united kingdom",
+    "westminster": "united kingdom",
+    "keynsham": "united kingdom",
+
+    # Netherlands
+    "amsterdam": "netherlands",
+    "almelo": "netherlands",
+    "almere": "netherlands",
+    "assendelft": "netherlands",
+    "breda": "netherlands",
+    "den haag": "netherlands",
+    "the hague": "netherlands",
+    "eindhoven": "netherlands",
+    "heerenveen": "netherlands",
+    "rotterdam": "netherlands",
+    "uitgeest": "netherlands",
+    "utrecht": "netherlands",
+
+    # Switzerland
+    "aesch": "switzerland",
+    "baar": "switzerland",
+    "baden": "switzerland",
+    "basel": "switzerland",
+    "bern": "switzerland",
+    "egerkingen": "switzerland",
+    "gland": "switzerland",
+    "lausanne": "switzerland",
+    "lucerne": "switzerland",
+    "neuchâtel": "switzerland",
+    "olten": "switzerland",
+    "opfikon": "switzerland",
+    "root": "switzerland",
+    "samedan": "switzerland",
+    "sissach": "switzerland",
+    "stans": "switzerland",
+    "wängi": "switzerland",
+    "zurich": "switzerland",
+    "zürich": "switzerland",
+}
+
+
+def resolve_location_country(location: str | None) -> str | None:
+    """
+    Resolve a job location to one country.
+
+    Explicit country information takes precedence over city names.
+    Multiple conflicting countries and unknown locations remain unresolved.
+    """
+
+    normalized = normalize_location(location)
+
+    if normalized == "unknown":
+        return None
+
+    # Normalize common separators.
+    text = normalized.replace("|", ",").replace(";", ",")
+
+    # Look for explicit country names or aliases.
+    detected_countries = set()
+
+    for alias, country in COUNTRY_ALIASES.items():
+        pattern = rf"(?<![a-z]){re.escape(alias)}(?![a-z])"
+        if re.search(pattern, text):
+            detected_countries.add(country)
+
+    if len(detected_countries) == 1:
+        return next(iter(detected_countries))
+
+    if len(detected_countries) > 1:
+        return None
+
+    # No explicit country: use a known city name.
+    detected_countries = set()
+
+    for city, country in CITY_COUNTRIES.items():
+        pattern = rf"(?<![a-z]){re.escape(city)}(?![a-z])"
+        if re.search(pattern, text):
+            detected_countries.add(country)
+
+    if len(detected_countries) == 1:
+        return next(iter(detected_countries))
+
+    return None
+
+
+
+
 def assess_location_compatibility(
     job_location: str | None,
     candidate_country: str = "India",
 ) -> str:
     """
-    Assess whether the job location potentially supports
-    employment from the candidate's country.
+    Assess whether a job location potentially supports
+    employment from the candidate's authorized country.
 
     Returns:
         Compatible
@@ -82,7 +265,12 @@ def assess_location_compatibility(
 
     normalized = normalize_location(job_location)
     location_type = classify_location(job_location)
-    candidate_country = normalize_location(candidate_country)
+    candidate_normalized = normalize_location(candidate_country)
+
+    candidate_country_resolved = COUNTRY_ALIASES.get(
+        candidate_normalized,
+        candidate_normalized,
+    )
 
     if location_type == "unknown":
         return "Uncertain"
@@ -91,18 +279,25 @@ def assess_location_compatibility(
         return "Compatible"
 
     if location_type == "region":
-        if candidate_country == "india" and normalized == "asia":
+        if (
+            candidate_country_resolved == "india"
+            and normalized == "asia"
+        ):
             return "Compatible"
 
         return "Uncertain"
 
-    if location_type == "country":
-        if candidate_country in normalized:
-            return "Compatible"
+    # Resolve explicit country names and recognized cities.
+    job_country = resolve_location_country(job_location)
 
-        return "Incompatible"
+    if job_country is None:
+        return "Uncertain"
 
-    return "Uncertain"
+    if job_country == candidate_country_resolved:
+        return "Compatible"
+
+    return "Incompatible"
+
 
 
 
@@ -110,9 +305,13 @@ import re
 
 
 
+
 def detect_remote_work(description: str | None) -> str:
     """
     Detect remote-work information from a job description.
+
+    Country and region restrictions take priority over broad
+    worldwide-remote wording.
 
     Returns:
         worldwide_remote
@@ -122,51 +321,54 @@ def detect_remote_work(description: str | None) -> str:
         onsite_or_hybrid
         not_specified
     """
+    import re
+    import html
 
     if not description:
         return "not_specified"
 
-    text = re.sub(r"<[^>]+>", " ", str(description).lower())
+    text = html.unescape(str(description)).lower()
+    text = re.sub(r"<[^>]+>", " ", text)
     text = " ".join(text.split())
 
-    # Detect explicit worldwide remote arrangements.
-    worldwide_patterns = [
-        r"\bremote\s+worldwide\b",
-        r"\bwork\s+from\s+anywhere\b",
-        r"\banywhere\s+in\s+the\s+world\b",
-        r"\bglobally\s+remote\b",
-        r"\bworldwide remote\b",
-    ]
-
-    if any(re.search(p, text) for p in worldwide_patterns):
-        return "worldwide_remote"
-
-    # Detect country-specific remote restrictions.
+    # 1. Detect country-specific remote restrictions first.
     country_patterns = [
-        r"\bremote\s+within\s+the\s+united\s+states\b",
-        r"\bu\.?s\.?-based\s+remote\b",
-        r"\bmust\s+be\s+based\s+in\s+the\s+united\s+states\b",
-        r"\bmust\s+be\s+based\s+in\s+the\s+u\.?s\.?\b",
+        r"\bremote\s+within\s+(?:the\s+)?(?:uk|u\.?k\.?|united kingdom)\b",
+        r"\bremote\s+within\s+the\s+united states\b",
         r"\bremote\s+within\s+canada\b",
-        r"\bmust\s+be\s+based\s+in\s+canada\b",
+        r"\bremote\s+within\s+germany\b",
+        r"\bremote\s+within\s+france\b",
+        r"\bremote\s+within\s+the\s+netherlands\b",
+        r"\bremote\s+within\s+switzerland\b",
+        r"\bremote\s+in\s+(?:the\s+)?(?:uk|u\.?k\.?|united kingdom)\b",
+        r"\bremote\s+in\s+germany\b",
+        r"\bmust\s+be\s+based\s+in\s+(?:the\s+)?(?:uk|united kingdom|germany|canada)\b",
+        r"\bremote\s+work\s+is\s+limited\s+to\s+(?:the\s+)?(?:uk|united kingdom|germany)\b",
+        r"\b(?:u\.?s\.?)-based\s+remote\b",
         r"\bu\.?s\.?\s+work\s+authorization\b",
-        r"\bwork\s+authorization\s+in\s+the\s+united\s+states\b",
+        r"\bwork\s+authorization\s+in\s+the\s+united states\b",
+        r"\bremote\s+eins[aä]tze?\s+nur\s+im\s+bundesgebiet\s+m[oö]glich\b",
+        r"\bnur\s+im\s+bundesgebiet\s+m[oö]glich\b",
+        r"\bremote\s+work\s+only\s+within\s+(?:the\s+)?(?:uk|united kingdom|germany)\b",
+        r"\bmust\s+be\s+based\s+in\s+the\s+united\s+states\b",
+r"\bcandidates\s+must\s+be\s+based\s+in\s+the\s+united\s+states\b",
     ]
 
-    if any(re.search(p, text) for p in country_patterns):
+    if any(re.search(pattern, text) for pattern in country_patterns):
         return "country_restricted_remote"
 
-    # Detect region-specific remote restrictions.
+    # 2. Detect region-specific remote restrictions.
     region_patterns = [
         r"\bremote\s+within\s+europe\b",
         r"\bremote\s+within\s+asia\b",
         r"\bremote\s+within\s+north\s+america\b",
+        r"\bremote\s+within\s+emea\b",
     ]
 
-    if any(re.search(p, text) for p in region_patterns):
+    if any(re.search(pattern, text) for pattern in region_patterns):
         return "region_restricted_remote"
 
-    # Detect explicit statements that remote work is unavailable.
+    # 3. Detect explicit non-remote arrangements.
     non_remote_patterns = [
         r"\bnot\s+remote\b",
         r"\bno\s+remote\s+work\b",
@@ -175,16 +377,39 @@ def detect_remote_work(description: str | None) -> str:
         r"\bremote\s+work\s+is\s+not\s+permitted\b",
     ]
 
-    if any(re.search(p, text) for p in non_remote_patterns):
+    if any(re.search(pattern, text) for pattern in non_remote_patterns):
         return "onsite_or_hybrid"
 
-    if re.search(r"\bhybrid\b|\bon[- ]site\b|\bin[- ]office\b", text):
+    # 4. Detect hybrid or office-based arrangements.
+    onsite_patterns = [
+        r"\bhybrid\b",
+        r"\bon[- ]site\b",
+        r"\bin[- ]office\b",
+        r"\boffice[- ]based\b",
+        r"\bvor\s+ort\b",
+    ]
+
+    if any(re.search(pattern, text) for pattern in onsite_patterns):
         return "onsite_or_hybrid"
 
+    # 5. Detect explicit worldwide remote arrangements.
+    worldwide_patterns = [
+        r"\bremote\s+worldwide\b",
+        r"\bwork\s+from\s+anywhere\b",
+        r"\banywhere\s+in\s+the\s+world\b",
+        r"\bglobally\s+remote\b",
+        r"\bworldwide\s+remote\b",
+    ]
+
+    if any(re.search(pattern, text) for pattern in worldwide_patterns):
+        return "worldwide_remote"
+
+    # 6. Remote is mentioned, but its geographic scope is unclear.
     if re.search(r"\bremote\b", text):
         return "remote_unspecified"
 
     return "not_specified"
+
 
 
 def detect_sponsorship(description: str | None) -> str:
@@ -677,41 +902,48 @@ def assess_job_eligibility(
             "country_remote_permission": country_remote_permission,
         }
 
+
     if "Compatible" in compatibility_results:
-        if remote_status == "onsite_or_hybrid":
+        if remote_status in (
+            "onsite_or_hybrid",
+            "remote_unspecified",
+            "not_specified",
+        ):
             return {
                 "status": "Uncertain",
                 "reason": (
-                    "The job location appears compatible, but the "
-                    "onsite or hybrid work arrangement requires "
-                    "verification."
+                    "Location is compatible, but the work "
+                    "arrangement and employment eligibility "
+                    "require verification."
                 ),
-                "remote_status": remote_status,
-                "sponsorship_status": sponsorship_status,
-            }
-        if remote_status == "remote_unspecified":
-            return {
-                "status": "Uncertain",
-                "reason": "Location is compatible, but remote-work eligibility is not confirmed.",
                 "remote_status": remote_status,
                 "sponsorship_status": sponsorship_status,
             }
 
         return {
             "status": "Eligible",
-            "reason": "Job location is compatible with candidate work authorization.",
+            "reason": (
+                "Job location is compatible with candidate "
+                "work authorization and remote-work conditions."
+            ),
             "remote_status": remote_status,
             "sponsorship_status": sponsorship_status,
         }
 
+
     if "Incompatible" in compatibility_results:
+
         if (
             requires_sponsorship_outside_authorized_countries
             and sponsorship_status == "sponsorship_available"
         ):
             return {
                 "status": "Uncertain",
-                "reason": "Job location requires foreign work authorization; sponsorship is available but eligibility needs verification.",
+                "reason": (
+                    "Job location is outside candidate authorized "
+                    "countries. Sponsorship is available, but "
+                    "eligibility requires further verification."
+                ),
                 "remote_status": remote_status,
                 "sponsorship_status": sponsorship_status,
             }
@@ -719,10 +951,24 @@ def assess_job_eligibility(
         if sponsorship_status == "sponsorship_unavailable":
             return {
                 "status": "Ineligible",
-                "reason": "Job location is outside candidate authorized countries and sponsorship is unavailable.",
+                "reason": (
+                    "Job location is outside candidate authorized "
+                    "countries and sponsorship is unavailable."
+                ),
                 "remote_status": remote_status,
                 "sponsorship_status": sponsorship_status,
             }
+
+        return {
+            "status": "Uncertain",
+            "reason": (
+                "Job location is outside candidate authorized "
+                "countries, but visa sponsorship information "
+                "is not specified."
+            ),
+            "remote_status": remote_status,
+            "sponsorship_status": sponsorship_status,
+        }
 
     return {
         "status": "Uncertain",

@@ -384,7 +384,7 @@ def test_analyze_job_fit_calculates_weighted_score():
         ],
     )
 
-    assert result["overall_score"] == 74.5
+    assert result["overall_score"] == 66.0
 
 
 def test_analyze_job_fit_returns_correct_category():
@@ -402,8 +402,27 @@ def test_analyze_job_fit_returns_correct_category():
     )
 
     assert result["overall_score"] == 100.0
-    assert result["fit_category"] == "Excellent Fit"
+    assert result["evidence_coverage"] == 55.0
+    assert result["evidence_status"] == "Insufficient Evidence"
+    assert result["fit_category"] == "Insufficient Evidence"
 
+def test_analyze_job_fit_with_sufficient_evidence():
+    result = analyze_job_fit(
+        skill_gap_summary={"overall_match_percentage": 100},
+        job_qualifications={"degrees": ["B.Tech"]},
+        candidate_education={"degree": "B.Tech"},
+        candidate_certifications=[],
+        required_years=2,
+        candidate_years=2,
+        job_skills=["Python"],
+        candidate_projects=[
+            {"skills": ["Python"]}
+        ],
+    )
+
+    assert result["evidence_coverage"] == 100.0
+    assert result["evidence_status"] == "Sufficient Evidence"
+    assert result["fit_category"] == "Excellent Fit"
 
 def test_analyze_job_fit_score_breakdown():
     result = analyze_job_fit(
@@ -420,7 +439,7 @@ def test_analyze_job_fit_score_breakdown():
     )
 
     assert result["score_breakdown"]["skills"] == 60.0
-    assert result["score_breakdown"]["qualifications"] == 100.0
+    assert result["score_breakdown"]["qualifications"] is None
     assert result["score_breakdown"]["experience"] == 50.0
     assert result["score_breakdown"]["project_relevance"] == 50.0
 
