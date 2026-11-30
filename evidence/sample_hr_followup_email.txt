@@ -1,0 +1,18 @@
+SAMPLE HR FOLLOW-UP EMAIL
+Generated using agent.nodes.hr_drip_nodes.create_hr_drip_email()
+Status: Draft only - not sent
+
+Subject: Follow-up regarding Junior Python Developer opportunity
+
+Dear Recruitment Team,
+
+I hope you are doing well.
+
+I am following up regarding the Junior Python Developer opportunity at Example Technologies.
+I would appreciate any updates you could share about the recruitment
+process and the status of my application.
+
+Thank you for your time and consideration.
+
+Best regards,
+[Your Name]

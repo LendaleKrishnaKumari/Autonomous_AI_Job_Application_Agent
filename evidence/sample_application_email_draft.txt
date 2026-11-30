@@ -1,0 +1,21 @@
+Email Type: application
+Status: draft
+Subject: Application for (Junior) Data Scientist / Strategic Marketing / Fund Investment
+
+Dear Hiring Team,
+
+I am writing to express my interest in the (Junior) Data Scientist / Strategic Marketing / Fund Investment position at coni+partner AG.
+
+I have completed my B.Tech in Electronics and Communication Engineering
+and have experience working on Python, software development, and
+AI/ML-related projects.
+
+I would appreciate the opportunity to discuss how my skills and
+technical background align with your requirements.
+
+Please find my resume attached for your consideration.
+
+Thank you for your time.
+
+Best regards,
+[Your Name]
