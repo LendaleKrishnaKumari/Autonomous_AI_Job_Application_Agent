@@ -415,3 +415,24 @@ Always test using dry-run mode before enabling any external action.
 ## 17. Project Status
 
 **Development status:** Feature implementation and integration testing completed for the current development milestone. Final assignment compliance review and submission documentation are in progress.
+
+## 18. Screenshots
+
+### Dashboard Overview
+![Dashboard Overview](dashboard_screenshot.png)
+
+### Job Listings
+![Jobs Page](jobs_page.png)
+
+### Email Drafts
+![Emails Page](emails_page.png)
+
+### Execution Logs
+![Logs Page](logs_page.png)
+
+### Generated Reports
+![Reports Page](reports_page.png)
+
+### Application Tracking
+![Applications Page](applications_page.png)
+
