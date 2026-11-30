@@ -144,6 +144,12 @@ def test_playwright_scraper_enabled_when_url_configured(monkeypatch):
 
     setup_mock_scrapers(monkeypatch)
 
+    selectors = {
+        "listing": ".posting",
+        "title": "h5[data-qa='posting-name']",
+        "url": "a.posting-title",
+    }
+
     monkeypatch.setattr(
         scraper_nodes, "HTML_JOB_LISTING_URL", ""
     )
@@ -151,6 +157,9 @@ def test_playwright_scraper_enabled_when_url_configured(monkeypatch):
         scraper_nodes,
         "PLAYWRIGHT_JOB_LISTING_URL",
         "https://example.com/jobs",
+    )
+    monkeypatch.setattr(
+        scraper_nodes, "PLAYWRIGHT_JOB_SELECTORS", selectors
     )
 
     playwright_scraper = MagicMock()
@@ -174,6 +183,7 @@ def test_playwright_scraper_enabled_when_url_configured(monkeypatch):
     constructor.assert_called_once_with(
         listing_url="https://example.com/jobs",
         source_name="PlaywrightHTML",
+        selectors=selectors,
     )
     assert result["jobs_scraped"] == 1
     assert result["errors"] == []
@@ -196,6 +206,88 @@ def test_playwright_scraper_disabled_when_url_empty(monkeypatch):
     monkeypatch.setattr(
         scraper_nodes,
         "PlaywrightJobScraper",
+        constructor,
+    )
+
+    result = scrape_jobs_node({})
+
+    constructor.assert_not_called()
+    assert result["jobs_scraped"] == 0
+    assert len(result["warnings"]) == 3
+    assert result["errors"] == []
+
+
+def test_html_scraper_enabled_when_url_configured(monkeypatch):
+    from agent.nodes import scraper_nodes
+
+    setup_mock_scrapers(monkeypatch)
+
+    selectors = {
+        "listing": ".posting",
+        "title": "h5[data-qa='posting-name']",
+        "url": "a.posting-title",
+    }
+
+    monkeypatch.setattr(
+        scraper_nodes,
+        "HTML_JOB_LISTING_URL",
+        "https://example.com/jobs",
+    )
+    monkeypatch.setattr(
+        scraper_nodes,
+        "HTML_JOB_SELECTORS",
+        selectors,
+    )
+    monkeypatch.setattr(
+        scraper_nodes,
+        "PLAYWRIGHT_JOB_LISTING_URL",
+        "",
+    )
+
+    html_scraper = MagicMock()
+    html_scraper.scrape_jobs.return_value = [
+        {
+            "title": "Python Developer",
+            "job_url": "https://example.com/jobs/1",
+        }
+    ]
+
+    constructor = MagicMock(return_value=html_scraper)
+
+    monkeypatch.setattr(
+        scraper_nodes,
+        "HTMLJobScraper",
+        constructor,
+    )
+
+    result = scrape_jobs_node({})
+
+    constructor.assert_called_once_with(
+        listing_url="https://example.com/jobs",
+        source_name="StaticHTML",
+        selectors=selectors,
+    )
+    assert result["jobs_scraped"] == 1
+    assert result["errors"] == []
+
+
+def test_html_scraper_disabled_when_url_empty(monkeypatch):
+    from agent.nodes import scraper_nodes
+
+    setup_mock_scrapers(monkeypatch)
+
+    monkeypatch.setattr(
+        scraper_nodes, "HTML_JOB_LISTING_URL", ""
+    )
+    monkeypatch.setattr(
+        scraper_nodes, "PLAYWRIGHT_JOB_LISTING_URL", ""
+    )
+
+    constructor = MagicMock()
+
+    monkeypatch.setattr(
+        scraper_nodes,
+        "HTMLJobScraper",
         constructor,
     )
 

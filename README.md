@@ -121,7 +121,12 @@ These scrapers consume publicly accessible job APIs and normalize the retrieved 
 - Job records are normalized into a common structure.
 - Duplicate listings are removed using job hashes or URLs.
 
-**Note:** Static HTML and Playwright scrapers have been tested using local HTML fixtures. Live compatibility depends on the selected portal's HTML structure and terms of service.
+**Validation:** All five scraper implementations have been tested:
+- RemoteOK, Arbeitnow, and Remotive using their public JSON APIs.
+- Static HTML scraping using Requests and BeautifulSoup4.
+- JavaScript-rendered scraping using Playwright.
+
+Both HTML implementations were also live-tested against the Lever Demo job board, successfully extracting 10 listings each. Live compatibility with other portals depends on their HTML structure, accessibility, and terms of service.
 
 
 ## 5. AI Intelligence Modules
@@ -238,8 +243,15 @@ The following variables are available in `.env.template`:
 
 The HTML_JOB_LISTING_URL and PLAYWRIGHT_JOB_LISTING_URL
 variables are optional. Leave them empty to disable the
-respective scrapers. Configure selectors in the scraper
-implementation to match the selected portal's page structure.
+respective scrapers.
+
+HTML_JOB_SELECTORS and PLAYWRIGHT_JOB_SELECTORS accept
+JSON objects containing CSS selectors for the target portal.
+Configure these selectors according to the portal's HTML
+structure. Leave them empty to use the scraper defaults.
+
+| HTML_JOB_SELECTORS | JSON CSS selectors for the static HTML portal |
+| PLAYWRIGHT_JOB_SELECTORS | JSON CSS selectors for the Playwright portal |
 
 | Variable | Purpose |
 |---|---|

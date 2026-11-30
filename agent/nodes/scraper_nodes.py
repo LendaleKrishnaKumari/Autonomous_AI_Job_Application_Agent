@@ -3,7 +3,9 @@ import logging
 
 from config.settings import (
     HTML_JOB_LISTING_URL,
+    HTML_JOB_SELECTORS,
     PLAYWRIGHT_JOB_LISTING_URL,
+    PLAYWRIGHT_JOB_SELECTORS,
 )
 
 from scrapers.remoteok_scraper import RemoteOKScraper
@@ -30,6 +32,7 @@ def scrape_jobs_node(state: dict) -> dict:
             lambda: HTMLJobScraper(
                 listing_url=HTML_JOB_LISTING_URL,
                 source_name="StaticHTML",
+                selectors=HTML_JOB_SELECTORS or None,
             ),
         ))
 
@@ -39,6 +42,7 @@ def scrape_jobs_node(state: dict) -> dict:
             lambda: PlaywrightJobScraper(
                 listing_url=PLAYWRIGHT_JOB_LISTING_URL,
                 source_name="PlaywrightHTML",
+                selectors=PLAYWRIGHT_JOB_SELECTORS or None,
             ),
         ))
 

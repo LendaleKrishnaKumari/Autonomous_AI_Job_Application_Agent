@@ -6,6 +6,7 @@ and provides centralized settings to all project modules.
 """
 
 import os
+import json
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -67,6 +68,54 @@ HTML_JOB_LISTING_URL = os.getenv(
 PLAYWRIGHT_JOB_LISTING_URL = os.getenv(
     "PLAYWRIGHT_JOB_LISTING_URL", ""
 ).strip()
+
+# CSS selectors for optional job portals (JSON objects)
+def load_css_selectors(env_name: str) -> dict:
+    """Load and validate CSS selectors from a JSON environment variable."""
+
+    raw_value = os.getenv(env_name, "").strip()
+
+    if not raw_value:
+        return {}
+
+    try:
+        selectors = json.loads(raw_value)
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"{env_name} must contain valid JSON: {error}"
+        ) from error
+
+    if not isinstance(selectors, dict):
+        raise ValueError(f"{env_name} must be a JSON object.")
+
+    if not all(
+        isinstance(key, str)
+        and isinstance(value, str)
+        and value.strip()
+        for key, value in selectors.items()
+    ):
+        raise ValueError(
+            f"{env_name} must contain non-empty string keys and values."
+        )
+
+    return selectors
+
+
+HTML_JOB_SELECTORS = load_css_selectors("HTML_JOB_SELECTORS")
+
+PLAYWRIGHT_JOB_SELECTORS = load_css_selectors(
+    "PLAYWRIGHT_JOB_SELECTORS"
+)
+
+
+JOB_TYPE = [
+    job_type.strip()
+    for job_type in os.getenv(
+        "JOB_TYPE",
+        "Full-time,Internship"
+    ).split(",")
+    if job_type.strip()
+]
 
 JOB_TYPE = [
     job_type.strip()
