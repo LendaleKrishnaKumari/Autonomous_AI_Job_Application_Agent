@@ -1,4 +1,4 @@
-﻿from contextlib import contextmanager
+﻿
 from email.message import EmailMessage
 from unittest.mock import MagicMock
 
@@ -63,30 +63,38 @@ def setup_database_mocks(monkeypatch, draft):
         {"total": 0},
         None,
     ]
+
     fetch_one = MagicMock(side_effect=fetch_results)
-    execute_query = MagicMock()
 
-    class FakeConnection:
-        def __enter__(self):
-            return self
+    claim_email_draft = MagicMock(return_value=True)
+    mark_email_sent = MagicMock()
+    mark_email_failed = MagicMock()
 
-        def __exit__(self, exc_type, exc_value, traceback):
-            return False
-
-        def execute(self, query, parameters):
-            cursor = MagicMock()
-            cursor.rowcount = 1
-            return cursor
-
-    monkeypatch.setattr(email_sender.db_manager, "fetch_one", fetch_one)
-    monkeypatch.setattr(email_sender.db_manager, "execute_query", execute_query)
     monkeypatch.setattr(
         email_sender.db_manager,
-        "get_connection",
-        lambda: FakeConnection(),
+        "fetch_one",
+        fetch_one,
     )
 
-    return fetch_one, execute_query
+    monkeypatch.setattr(
+        email_sender.db_manager,
+        "claim_email_draft",
+        claim_email_draft,
+    )
+
+    monkeypatch.setattr(
+        email_sender.db_manager,
+        "mark_email_sent",
+        mark_email_sent,
+    )
+
+    monkeypatch.setattr(
+        email_sender.db_manager,
+        "mark_email_failed",
+        mark_email_failed,
+    )
+
+    return claim_email_draft, mark_email_sent, mark_email_failed
 
 
 def test_dry_run_blocks_sending(monkeypatch):
@@ -113,6 +121,7 @@ def test_unverified_contact_blocks_sending(
     configured_sender, monkeypatch, draft_row
 ):
     draft_row["verified"] = 0
+
     monkeypatch.setattr(
         email_sender.db_manager,
         "fetch_one",
@@ -130,6 +139,7 @@ def test_missing_contact_blocks_sending(
 ):
     draft_row["contact_email"] = None
     draft_row["verified"] = 0
+
     monkeypatch.setattr(
         email_sender.db_manager,
         "fetch_one",
@@ -145,7 +155,7 @@ def test_missing_contact_blocks_sending(
 def test_successful_send_uses_mock_smtp(
     configured_sender, monkeypatch, draft_row
 ):
-    _, execute_query = setup_database_mocks(
+    claim_mock, sent_mock, failed_mock = setup_database_mocks(
         monkeypatch,
         draft_row,
     )
@@ -164,14 +174,20 @@ def test_successful_send_uses_mock_smtp(
     assert result["sent"] is True
     assert result["recipient"] == "hr@example.com"
     assert smtp_instance.logged_in is True
+
     assert isinstance(smtp_instance.sent_message, EmailMessage)
     assert smtp_instance.sent_message["To"] == "hr@example.com"
 
-    attachments = list(smtp_instance.sent_message.iter_attachments())
+    attachments = list(
+        smtp_instance.sent_message.iter_attachments()
+    )
+
     assert len(attachments) == 1
     assert attachments[0].get_filename() == "resume.pdf"
 
-    assert execute_query.call_count == 1
+    claim_mock.assert_called_once_with(1, "hr@example.com")
+    sent_mock.assert_called_once()
+    failed_mock.assert_not_called()
 
 
 def test_daily_limit_blocks_sending(
@@ -215,6 +231,7 @@ def test_non_draft_email_is_blocked(
     configured_sender, monkeypatch, draft_row
 ):
     draft_row["status"] = "sent"
+
     monkeypatch.setattr(
         email_sender.db_manager,
         "fetch_one",
@@ -230,7 +247,7 @@ def test_non_draft_email_is_blocked(
 def test_smtp_failure_marks_email_failed(
     configured_sender, monkeypatch, draft_row
 ):
-    _, execute_query = setup_database_mocks(
+    claim_mock, sent_mock, failed_mock = setup_database_mocks(
         monkeypatch,
         draft_row,
     )
@@ -247,14 +264,17 @@ def test_smtp_failure_marks_email_failed(
 
     assert result["sent"] is False
     assert "Mock SMTP failure" in result["reason"]
-    execute_query.assert_called_once()
-    assert "failed" in execute_query.call_args.args[0]
+
+    claim_mock.assert_called_once()
+    failed_mock.assert_called_once_with(1)
+    sent_mock.assert_not_called()
 
 
 def test_invalid_contact_email_blocks_sending(
     configured_sender, monkeypatch, draft_row
 ):
     draft_row["contact_email"] = "not-an-email"
+
     monkeypatch.setattr(
         email_sender.db_manager,
         "fetch_one",

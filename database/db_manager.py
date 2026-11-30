@@ -825,3 +825,187 @@ def delete_memory(key):
         "DELETE FROM agent_memory WHERE memory_key = ?",
         (key,)
     )
+
+
+
+def create_email_draft(
+    contact_id,
+    recipient_email,
+    job_id,
+    subject,
+    body,
+    email_type,
+):
+    """Create and persist an application email draft."""
+
+    return execute_query(
+        """
+        INSERT INTO emails (
+            contact_id,
+            recipient_email,
+            job_id,
+            subject,
+            body,
+            email_type,
+            status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 'draft')
+        """,
+        (
+            contact_id,
+            recipient_email,
+            job_id,
+            subject,
+            body,
+            email_type,
+        ),
+    )
+
+
+def create_drip_outreach(
+    hr_contact_id,
+    job_id,
+    follow_up_number,
+    subject,
+    body,
+):
+    """Create and persist an HR drip outreach draft."""
+
+    return execute_query(
+        """
+        INSERT INTO drip_outreach (
+            hr_contact_id,
+            job_id,
+            follow_up_number,
+            subject,
+            body,
+            status
+        )
+        VALUES (?, ?, ?, ?, ?, 'draft')
+        """,
+        (
+            hr_contact_id,
+            job_id,
+            follow_up_number,
+            subject,
+            body,
+        ),
+    )
+
+
+
+def upsert_daily_stats(
+    stat_date,
+    run_id,
+    jobs_scraped,
+    jobs_filtered,
+    jobs_scored,
+    applications_attempted,
+    emails_sent,
+    hr_drips_sent,
+    failures,
+    duration_seconds,
+    eligible_jobs,
+    manual_review_jobs,
+    ineligible_jobs,
+    intelligence_analyzed,
+    average_job_fit_score,
+):
+    """Insert or update daily pipeline statistics."""
+
+    return execute_query(
+        """
+        INSERT INTO daily_stats (
+            stat_date,
+            run_id,
+            jobs_scraped,
+            jobs_filtered,
+            jobs_scored,
+            applications_attempted,
+            emails_sent,
+            hr_drips_sent,
+            failures,
+            duration_seconds,
+            eligible_jobs,
+            manual_review_jobs,
+            ineligible_jobs,
+            intelligence_analyzed,
+            average_job_fit_score
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(stat_date) DO UPDATE SET
+            run_id = excluded.run_id,
+            jobs_scraped = excluded.jobs_scraped,
+            jobs_filtered = excluded.jobs_filtered,
+            jobs_scored = excluded.jobs_scored,
+            applications_attempted = excluded.applications_attempted,
+            emails_sent = excluded.emails_sent,
+            hr_drips_sent = excluded.hr_drips_sent,
+            failures = excluded.failures,
+            duration_seconds = excluded.duration_seconds,
+            eligible_jobs = excluded.eligible_jobs,
+            manual_review_jobs = excluded.manual_review_jobs,
+            ineligible_jobs = excluded.ineligible_jobs,
+            intelligence_analyzed = excluded.intelligence_analyzed,
+            average_job_fit_score = excluded.average_job_fit_score
+        """,
+        (
+            stat_date,
+            run_id,
+            jobs_scraped,
+            jobs_filtered,
+            jobs_scored,
+            applications_attempted,
+            emails_sent,
+            hr_drips_sent,
+            failures,
+            duration_seconds,
+            eligible_jobs,
+            manual_review_jobs,
+            ineligible_jobs,
+            intelligence_analyzed,
+            average_job_fit_score,
+        ),
+    )
+
+
+def claim_email_draft(email_id, recipient_email):
+    """Atomically claim a draft before sending it."""
+
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE emails
+            SET status = 'sending', recipient_email = ?
+            WHERE id = ? AND status = 'draft'
+            """,
+            (recipient_email, email_id),
+        )
+
+        return cursor.rowcount == 1
+
+
+def mark_email_sent(email_id, sent_at, recipient_email):
+    """Mark an email as successfully sent."""
+
+    return execute_query(
+        """
+        UPDATE emails
+        SET status = 'sent', sent_at = ?, recipient_email = ?
+        WHERE id = ? AND status = 'sending'
+        """,
+        (sent_at, recipient_email, email_id),
+    )
+
+
+def mark_email_failed(email_id):
+    """Mark an email as failed after a sending error."""
+
+    return execute_query(
+        """
+        UPDATE emails
+        SET status = 'failed'
+        WHERE id = ? AND status = 'sending'
+        """,
+        (email_id,),
+    )

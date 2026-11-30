@@ -136,17 +136,13 @@ def send_draft_email(email_id, smtp_factory=None, sleep_fn=None):
         return {"sent": False, "reason": "Resume attachment is missing."}
 
     # Atomically claim the draft so concurrent runs cannot send it twice.
-    with db_manager.get_connection() as conn:
-        cursor = conn.execute(
-            """
-            UPDATE emails
-            SET status = 'sending', recipient_email = ?
-            WHERE id = ? AND status = 'draft'
-            """,
-            (recipient, email_id),
-        )
-        if cursor.rowcount != 1:
-            return {"sent": False, "reason": "Draft is no longer available to send."}
+    claimed = db_manager.claim_email_draft(email_id, recipient)
+
+    if not claimed:
+        return {
+            "sent": False,
+            "reason": "Draft is no longer available to send.",
+        }
 
     try:
         message = _build_message(
@@ -169,13 +165,10 @@ def send_draft_email(email_id, smtp_factory=None, sleep_fn=None):
             smtp.send_message(message)
 
         sent_at = datetime.now().astimezone().isoformat(timespec="seconds")
-        db_manager.execute_query(
-            """
-            UPDATE emails
-            SET status = 'sent', sent_at = ?, recipient_email = ?
-            WHERE id = ? AND status = 'sending'
-            """,
-            (sent_at, recipient, email_id),
+        db_manager.mark_email_sent(
+            email_id=email_id,
+            sent_at=sent_at,
+            recipient_email=recipient,
         )
 
         logger.info("Email draft %s sent successfully.", email_id)
@@ -192,12 +185,5 @@ def send_draft_email(email_id, smtp_factory=None, sleep_fn=None):
 
     except Exception as error:
         logger.exception("Failed to send email draft %s.", email_id)
-        db_manager.execute_query(
-            """
-            UPDATE emails
-            SET status = 'failed'
-            WHERE id = ? AND status = 'sending'
-            """,
-            (email_id,),
-        )
+        db_manager.mark_email_failed(email_id)
         return {"sent": False, "reason": str(error)}

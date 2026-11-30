@@ -130,27 +130,13 @@ def draft_application_emails_node(state: dict) -> dict:
                 contact_id = contact["id"] if contact else None
                 recipient_email = contact["email"] if contact else None
 
-                db_manager.execute_query(
-                    """
-                    INSERT INTO emails (
-                        contact_id,
-                        recipient_email,
-                        job_id,
-                        subject,
-                        body,
-                        email_type,
-                        status
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, 'draft')
-                    """,
-                    (
-                        contact_id,
-                        recipient_email,
-                        job_id,
-                        draft["subject"],
-                        draft["body"],
-                        draft["email_type"],
-                    ),
+                db_manager.create_email_draft(
+                    contact_id=contact_id,
+                    recipient_email=recipient_email,
+                    job_id=job_id,
+                    subject=draft["subject"],
+                    body=draft["body"],
+                    email_type=draft["email_type"],
                 )
 
                 drafts.append({

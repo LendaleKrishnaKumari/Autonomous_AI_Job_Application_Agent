@@ -763,60 +763,25 @@ def report_node(state: dict) -> dict:
             if not existing_run:
                 run_id = None
 
-        db_manager.execute_query(
-            """
-            INSERT INTO daily_stats (
-                stat_date,
-                run_id,
-                jobs_scraped,
-                jobs_filtered,
-                jobs_scored,
-                applications_attempted,
-                emails_sent,
-                hr_drips_sent,
-                failures,
-                duration_seconds,
-                eligible_jobs,
-                manual_review_jobs,
-                ineligible_jobs,
-                intelligence_analyzed,
-                average_job_fit_score
+
+            db_manager.upsert_daily_stats(
+                stat_date=date_string,
+                run_id=run_id,
+                jobs_scraped=state.get("jobs_scraped", 0),
+                jobs_filtered=state.get("jobs_filtered", 0),
+                jobs_scored=state.get("jobs_scored", 0),
+                applications_attempted=state.get("applications_attempted", 0),
+                emails_sent=state.get("emails_sent", 0),
+                hr_drips_sent=state.get("hr_drips_sent", 0),
+                failures=len(errors),
+                duration_seconds=duration,
+                eligible_jobs=len(eligible_jobs),
+                manual_review_jobs=len(manual_review_jobs),
+                ineligible_jobs=len(ineligible_jobs),
+                intelligence_analyzed=state.get("intelligence_analyzed", 0),
+                average_job_fit_score=average_job_fit_score,
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(stat_date) DO UPDATE SET
-                run_id = excluded.run_id,
-                jobs_scraped = excluded.jobs_scraped,
-                jobs_filtered = excluded.jobs_filtered,
-                jobs_scored = excluded.jobs_scored,
-                applications_attempted = excluded.applications_attempted,
-                emails_sent = excluded.emails_sent,
-                hr_drips_sent = excluded.hr_drips_sent,
-                failures = excluded.failures,
-                duration_seconds = excluded.duration_seconds,
-                eligible_jobs = excluded.eligible_jobs,
-                manual_review_jobs = excluded.manual_review_jobs,
-                ineligible_jobs = excluded.ineligible_jobs,
-                intelligence_analyzed = excluded.intelligence_analyzed,
-                average_job_fit_score = excluded.average_job_fit_score
-            """,
-            (
-                date_string,
-                run_id,
-                state.get("jobs_scraped", 0),
-                state.get("jobs_filtered", 0),
-                state.get("jobs_scored", 0),
-                state.get("applications_attempted", 0),
-                state.get("emails_sent", 0),
-                state.get("hr_drips_sent", 0),
-                len(errors),
-                duration,
-                len(eligible_jobs),
-                len(manual_review_jobs),
-                len(ineligible_jobs),
-                state.get("intelligence_analyzed", 0),
-                average_job_fit_score,
-            ),
-        )
+
 
         summary = {
             "report_date": date_string,

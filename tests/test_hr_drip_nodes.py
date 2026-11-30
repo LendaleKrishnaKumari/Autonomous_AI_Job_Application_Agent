@@ -78,11 +78,11 @@ def test_hr_drip_skips_dry_run_applications(monkeypatch):
         ],
     )
 
-    execute_query_mock = Mock()
+    create_drip_outreach_mock = Mock()
     monkeypatch.setattr(
         hr_drip_nodes.db_manager,
-        "execute_query",
-        execute_query_mock,
+        "create_drip_outreach",
+        create_drip_outreach_mock,
     )
 
     result = hr_drip_nodes.hr_drip_node({
@@ -99,7 +99,7 @@ def test_hr_drip_skips_dry_run_applications(monkeypatch):
     })
 
     assert result["hr_drip_results"] == []
-    execute_query_mock.assert_not_called()
+    create_drip_outreach_mock.assert_not_called()
 
 
 def test_hr_drip_creates_draft_for_applied_application(monkeypatch):
@@ -121,7 +121,12 @@ def test_hr_drip_creates_draft_for_applied_application(monkeypatch):
         }],
     )
     monkeypatch.setattr(db, "fetch_one", lambda *args: None)
-    monkeypatch.setattr(db, "execute_query", MagicMock(return_value=501))
+    create_drip_outreach_mock = MagicMock(return_value=501)
+    monkeypatch.setattr(
+        db,
+        "create_drip_outreach",
+        create_drip_outreach_mock,
+    )
 
     result = hr_drip_nodes.hr_drip_node({
         "application_results": [{
@@ -139,4 +144,9 @@ def test_hr_drip_creates_draft_for_applied_application(monkeypatch):
     assert len(result["hr_drip_results"]) == 1
     assert result["hr_drip_results"][0]["job_id"] == 102
     assert result["hr_drips_sent"] == 0
-    db.execute_query.assert_called_once()
+    create_drip_outreach_mock.assert_called_once()
+
+    call_kwargs = create_drip_outreach_mock.call_args.kwargs
+    assert call_kwargs["hr_contact_id"] == 1
+    assert call_kwargs["job_id"] == 102
+    assert call_kwargs["follow_up_number"] == 1

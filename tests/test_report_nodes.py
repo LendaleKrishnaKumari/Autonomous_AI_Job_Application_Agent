@@ -69,14 +69,13 @@ def test_report_node_creates_html_and_stats(tmp_path, monkeypatch):
 
     saved = {}
 
-    def mock_execute_query(query, params):
-        saved["query"] = query
-        saved["params"] = params
+    def mock_upsert_daily_stats(**kwargs):
+        saved["stats"] = kwargs
 
     monkeypatch.setattr(
         report_nodes.db_manager,
-        "execute_query",
-        mock_execute_query,
+        "upsert_daily_stats",
+        mock_upsert_daily_stats,
     )
 
     result = report_nodes.report_node({
@@ -126,21 +125,23 @@ def test_report_node_creates_html_and_stats(tmp_path, monkeypatch):
     assert len(list(tmp_path.glob("*.html"))) == 1
 
     # Verify database persistence.
-    assert "params" in saved
-    assert "eligible_jobs" in saved["query"]
-    assert "manual_review_jobs" in saved["query"]
-    assert "ineligible_jobs" in saved["query"]
-    assert "intelligence_analyzed" in saved["query"]
-    assert "average_job_fit_score" in saved["query"]
+    assert "stats" in saved
 
-    params = saved["params"]
+    stats = saved["stats"]
 
-    assert len(params) == 15
-    assert params[10] == 2
-    assert params[11] == 1
-    assert params[12] == 1
-    assert params[13] == 4
-    assert params[14] == 70.0
+    assert len(stats) == 15
+    assert stats["jobs_scraped"] == 10
+    assert stats["jobs_filtered"] == 5
+    assert stats["jobs_scored"] == 10
+    assert stats["applications_attempted"] == 2
+    assert stats["emails_sent"] == 0
+    assert stats["hr_drips_sent"] == 0
+    assert stats["failures"] == 0
+    assert stats["eligible_jobs"] == 2
+    assert stats["manual_review_jobs"] == 1
+    assert stats["ineligible_jobs"] == 1
+    assert stats["intelligence_analyzed"] == 4
+    assert stats["average_job_fit_score"] == 70.0
 
 
 def test_generate_daily_report_includes_decision_explanations():

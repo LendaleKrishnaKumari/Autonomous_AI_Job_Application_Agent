@@ -112,26 +112,14 @@ def hr_drip_node(state: dict) -> dict:
 
                     draft = create_hr_drip_email(contact, job)
 
-                    outreach_id = db_manager.execute_query(
-                        """
-                        INSERT INTO drip_outreach (
-                            hr_contact_id,
-                            job_id,
-                            follow_up_number,
-                            subject,
-                            body,
-                            status
-                        )
-                        VALUES (?, ?, ?, ?, ?, 'draft')
-                        """,
-                        (
-                            contact["id"],
-                            job_id,
-                            draft["follow_up_number"],
-                            draft["subject"],
-                            draft["body"],
-                        ),
+                    outreach_id = db_manager.create_drip_outreach(
+                        hr_contact_id=contact["id"],
+                        job_id=job_id,
+                        follow_up_number=draft["follow_up_number"],
+                        subject=draft["subject"],
+                        body=draft["body"],
                     )
+
 
                     results.append({
                         "outreach_id": outreach_id,

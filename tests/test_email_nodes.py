@@ -42,7 +42,7 @@ def test_email_node_creates_draft():
 
     assert len(result["email_drafts"]) == 1
     assert result["email_drafts"][0]["job_id"] == 101
-    db.execute_query.assert_called_once()
+    db.create_email_draft.assert_called_once()
 
 
 def test_email_node_skips_existing_draft():
@@ -60,7 +60,7 @@ def test_email_node_skips_existing_draft():
         })
 
     assert result["email_drafts"] == []
-    db.execute_query.assert_not_called()
+    db.create_email_draft.assert_not_called()
 
 
 def test_email_node_does_not_send_emails():
@@ -122,9 +122,12 @@ def test_email_node_links_verified_company_contact():
     assert result["email_drafts"][0]["contact_id"] == 7
     assert result["email_drafts"][0]["recipient_email"] == "hr@abc.com"
 
-    insert_call = db.execute_query.call_args
-    assert insert_call.args[1][0] == 7
-    assert insert_call.args[1][1] == "hr@abc.com"
+    db.create_email_draft.assert_called_once()
+
+    insert_call = db.create_email_draft.call_args
+    assert insert_call.kwargs["contact_id"] == 7
+    assert insert_call.kwargs["recipient_email"] == "hr@abc.com"
+    assert insert_call.kwargs["job_id"] == 201
 
 
 def test_email_node_leaves_draft_unlinked_without_verified_contact():
