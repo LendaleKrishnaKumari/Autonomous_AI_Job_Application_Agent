@@ -1,0 +1,58 @@
+SUCCESSFUL DRY-RUN EXECUTION EVIDENCE
+Run ID: 107
+Date: 2026-11-30
+Mode: Dry run (no live applications or emails sent)
+
+Relevant application log entries:
+
+2026-11-30 23:01:54,173 | INFO | root | Starting Autonomous AI Job Application Agent
+2026-11-30 23:01:54,269 | INFO | agent.runner | Starting agent run_id=107 dry_run=True
+2026-11-30 23:01:54,360 | INFO | agent.nodes.memory_nodes | Loaded 0 persistent memory entries
+2026-11-30 23:01:54,361 | INFO | scrapers.base_scraper | Starting scraper: RemoteOK
+2026-11-30 23:01:54,361 | INFO | scrapers.remoteok_scraper | Fetching jobs from RemoteOK API
+2026-11-30 23:01:56,165 | INFO | scrapers.remoteok_scraper | RemoteOK returned 100 raw listings
+2026-11-30 23:01:56,177 | INFO | scrapers.base_scraper | RemoteOK completed: 100 valid jobs
+2026-11-30 23:01:56,177 | INFO | agent.nodes.scraper_nodes | RemoteOK retrieved 100 jobs
+2026-11-30 23:01:56,178 | INFO | scrapers.base_scraper | Starting scraper: Arbeitnow
+2026-11-30 23:01:56,178 | INFO | scrapers.arbeitnow_scraper | Fetching jobs from Arbeitnow API
+2026-11-30 23:01:56,670 | INFO | scrapers.arbeitnow_scraper | Arbeitnow returned 300 raw listings
+2026-11-30 23:01:56,750 | INFO | scrapers.base_scraper | Arbeitnow completed: 300 valid jobs
+2026-11-30 23:01:56,751 | INFO | agent.nodes.scraper_nodes | Arbeitnow retrieved 300 jobs
+2026-11-30 23:01:56,753 | INFO | scrapers.base_scraper | Starting scraper: Remotive
+2026-11-30 23:01:56,754 | INFO | scrapers.remotive_scraper | Fetching jobs from Remotive API
+2026-11-30 23:01:56,861 | INFO | scrapers.remotive_scraper | Remotive returned 15 raw listings
+2026-11-30 23:01:56,865 | INFO | scrapers.base_scraper | Remotive completed: 15 valid jobs
+2026-11-30 23:01:56,865 | INFO | agent.nodes.scraper_nodes | Remotive retrieved 15 jobs
+2026-11-30 23:01:56,865 | INFO | agent.nodes.scraper_nodes | Total unique jobs collected: 415
+2026-11-30 23:01:57,045 | INFO | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-11-30 23:02:00,391 | INFO | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-11-30 23:02:00,392 | WARNING | scoring.llm_job_scorer | Gemini request failed; retrying in 2.0 seconds (attempt 1/3): 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+2026-11-30 23:02:02,393 | INFO | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-11-30 23:02:05,344 | INFO | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-11-30 23:02:05,347 | WARNING | scoring.llm_job_scorer | Gemini request failed; retrying in 4.0 seconds (attempt 2/3): 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}
+2026-11-30 23:02:09,348 | INFO | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-11-30 23:02:17,174 | INFO | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent "HTTP/1.1 503 Service Unavailable"
+2026-11-30 23:02:17,175 | WARNING | scoring.llm_job_scorer | Gemini scoring failed for batch starting at 0. Using rule-based fallback for this batch.
+2026-11-30 23:02:17,263 | INFO | google_genai.models | AFC is enabled with max remote calls: 10.
+2026-11-30 23:02:17,622 | INFO | httpx2 | HTTP Request: POST https://generativelanguage.googleapis.com/v1/models/gemini-3.8-flash:generateContent "HTTP/1.1 429 Too Many Requests"
+2026-11-30 23:02:17,623 | WARNING | scoring.llm_job_scorer | Gemini daily quota exhausted. Switching remaining batches to rule-based scoring.
+2026-11-30 23:02:17,634 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 11-15 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,643 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 16-20 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,651 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 21-25 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,658 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 26-30 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,664 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 31-35 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,669 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 36-40 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,677 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 41-45 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,681 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 46-50 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,688 | WARNING | scoring.llm_job_scorer | Using rule-based scoring for batch 51-53 because Gemini daily quota is exhausted.
+2026-11-30 23:02:17,698 | INFO | agent.nodes.scoring_nodes | Scoring completed: 50 jobs scored
+2026-11-30 23:02:18,093 | INFO | agent.nodes.scoring_nodes | Score persistence completed: 50 saved, 0 failed
+2026-11-30 23:02:18,093 | INFO | agent.nodes.scoring_nodes | Persisted scores for 50 jobs
+2026-11-30 23:02:18,236 | INFO | agent.nodes.filter_nodes | Excluded ineligible job: Software Engineer - Backend
+2026-11-30 23:02:18,497 | INFO | agent.nodes.filter_nodes | Filtering and intelligence analysis completed: 0 eligible, 6 manual review, 1 ineligible, 7 analyzed
+2026-11-30 23:02:18,517 | INFO | agent.nodes.memory_nodes | Agent memory saved successfully
+2026-11-30 23:02:18,539 | INFO | agent.nodes.report_nodes | Daily report generated: reports\daily_report_2026-11-30.html
+2026-11-30 23:02:18,540 | INFO | agent.nodes.report_nodes | Decision explanation data generated: reports\daily_report_2026-11-30.json
+2026-11-30 23:02:18,548 | INFO | agent.runner | Final report updated with status=completed: reports\daily_report_2026-11-30.html
+2026-11-30 23:02:18,548 | INFO | agent.runner | Daily report email not sent: Daily report email sending is disabled.
+2026-11-30 23:02:18,548 | INFO | agent.runner | Agent run completed run_id=107 status=completed
