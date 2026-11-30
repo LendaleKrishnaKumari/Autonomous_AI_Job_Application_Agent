@@ -1,9 +1,16 @@
 
 import logging
 
+from config.settings import (
+    HTML_JOB_LISTING_URL,
+    PLAYWRIGHT_JOB_LISTING_URL,
+)
+
 from scrapers.remoteok_scraper import RemoteOKScraper
 from scrapers.arbeitnow_scraper import ArbeitnowScraper
 from scrapers.remotive_scraper import RemotiveScraper
+from scrapers.html_job_scraper import HTMLJobScraper
+from scrapers.playwright_job_scraper import PlaywrightJobScraper
 
 logger = logging.getLogger(__name__)
 
@@ -17,13 +24,31 @@ def scrape_jobs_node(state: dict) -> dict:
         ("Remotive", RemotiveScraper),
     ]
 
+    if HTML_JOB_LISTING_URL:
+        scrapers.append((
+            "StaticHTML",
+            lambda: HTMLJobScraper(
+                listing_url=HTML_JOB_LISTING_URL,
+                source_name="StaticHTML",
+            ),
+        ))
+
+    if PLAYWRIGHT_JOB_LISTING_URL:
+        scrapers.append((
+            "PlaywrightHTML",
+            lambda: PlaywrightJobScraper(
+                listing_url=PLAYWRIGHT_JOB_LISTING_URL,
+                source_name="PlaywrightHTML",
+            ),
+        ))
+
     all_jobs = []
     warnings = list(state.get("warnings", []))
     errors = list(state.get("errors", []))
 
-    for portal_name, scraper_class in scrapers:
+    for portal_name, scraper_factory in scrapers:
         try:
-            scraper = scraper_class()
+            scraper = scraper_factory()
             jobs = scraper.scrape_jobs() or []
 
             if not isinstance(jobs, list):

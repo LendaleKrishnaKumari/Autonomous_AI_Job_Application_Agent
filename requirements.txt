@@ -55,3 +55,4 @@ zstandard==0.25.0
 google-genai==3.6.1
 dnspython==2.9.2
 playwright==1.65.2
+beautifulsoup4==4.15.0

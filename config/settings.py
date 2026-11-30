@@ -58,6 +58,16 @@ JOB_KEYWORDS = [
 
 JOB_LOCATION = os.getenv("JOB_LOCATION", "India")
 
+# Optional static HTML job portal
+HTML_JOB_LISTING_URL = os.getenv(
+    "HTML_JOB_LISTING_URL", ""
+).strip()
+
+# Optional JavaScript-rendered job portal
+PLAYWRIGHT_JOB_LISTING_URL = os.getenv(
+    "PLAYWRIGHT_JOB_LISTING_URL", ""
+).strip()
+
 JOB_TYPE = [
     job_type.strip()
     for job_type in os.getenv(

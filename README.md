@@ -36,7 +36,8 @@ The agent uses a modular architecture in which individual workflow nodes handle 
 | Programming Language | Python |
 | AI / LLM | Google Gemini |
 | Agent Framework | LangGraph |
-| Job Scraping | Requests, REST APIs |
+| Job Scraping | Requests, BeautifulSoup4, Public JSON APIs |
+| JavaScript Scraping | Playwright |
 | Browser Automation | Playwright |
 | Machine Learning | Python-based scoring and analysis modules |
 | Database | SQLite |
@@ -90,15 +91,38 @@ The application follows a modular, node-based workflow.
                  END
 ```
 
+
 ## 4. Supported Job Sources
 
-The project includes scraper modules for:
+The project supports multiple job collection strategies:
 
+### Public JSON API Scrapers
 - RemoteOK
 - Arbeitnow
 - Remotive
 
-The scrapers collect job information and normalize it for downstream processing.
+These scrapers consume publicly accessible job APIs and normalize the retrieved listings.
+
+### Static HTML Scraper
+- Uses Requests to retrieve HTML pages.
+- Uses BeautifulSoup4 to parse job listings.
+- Supports configurable CSS selectors.
+- Resolves relative job URLs.
+
+### JavaScript-Rendered HTML Scraper
+- Uses Playwright with Chromium in headless mode.
+- Supports dynamically rendered job listings.
+- Supports configurable CSS selectors and wait conditions.
+
+### Scraper Reliability
+
+- Each scraper runs independently.
+- Individual scraper failures are captured without stopping other scrapers.
+- Job records are normalized into a common structure.
+- Duplicate listings are removed using job hashes or URLs.
+
+**Note:** Static HTML and Playwright scrapers have been tested using local HTML fixtures. Live compatibility depends on the selected portal's HTML structure and terms of service.
+
 
 ## 5. AI Intelligence Modules
 
@@ -212,6 +236,11 @@ Update `.env` with the required configuration.
 
 The following variables are available in `.env.template`:
 
+The HTML_JOB_LISTING_URL and PLAYWRIGHT_JOB_LISTING_URL
+variables are optional. Leave them empty to disable the
+respective scrapers. Configure selectors in the scraper
+implementation to match the selected portal's page structure.
+
 | Variable | Purpose |
 |---|---|
 | GEMINI_API_KEY | Google Gemini API key |
@@ -231,6 +260,9 @@ The following variables are available in `.env.template`:
 | EMAIL_DELAY_SECONDS | Delay between email operations |
 | ENABLE_EMAIL_SENDING | Controls external email sending |
 | ENABLE_REPORT_EMAIL | Controls automatic daily report email delivery |
+| HTML_JOB_LISTING_URL | Optional static HTML job portal listing URL |
+| PLAYWRIGHT_JOB_LISTING_URL | Optional JavaScript-rendered job portal listing URL |
+
 
 Report email delivery is disabled by default. Configure the required Gmail credentials and recipient address before enabling it.
 
@@ -280,7 +312,10 @@ python -m pytest tests/test_job_filter.py -v
 
 The latest recorded full test run completed with:
 
-**621 passed, 0 failed.**
+**643 passed, 0 failed.**
+
+The test suite includes unit tests, integration tests,
+scraper tests, intelligence module tests, and workflow tests.
 
 Test results may change as the project evolves.
 
