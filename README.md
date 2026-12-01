@@ -324,7 +324,7 @@ python -m pytest tests/test_job_filter.py -v
 
 The latest recorded full test run completed with:
 
-**643 passed, 0 failed.**
+**645 passed, 0 failed.**
 
 The test suite includes unit tests, integration tests,
 scraper tests, intelligence module tests, and workflow tests.
@@ -435,4 +435,5 @@ Always test using dry-run mode before enabling any external action.
 
 ### Application Tracking
 ![Applications Page](applications_page.png)
+
 
