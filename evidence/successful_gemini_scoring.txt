@@ -1,0 +1,18 @@
+﻿SUCCESSFUL GEMINI SCORING EVIDENCE
+Source: logs/agent.log
+Dates: 2026-11-29 and 2026-11-30
+These entries confirm successful Gemini scoring batches.
+Some other batches encountered API errors and used rule-based fallback.
+
+{"timestamp": "2026-11-29 14:59:04,033", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 6-10"}
+{"timestamp": "2026-11-29 15:01:33,697", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 16-20"}
+{"timestamp": "2026-11-29 15:05:21,995", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 21-25"}
+{"timestamp": "2026-11-29 15:08:04,216", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 26-30"}
+{"timestamp": "2026-11-29 15:10:23,478", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 36-40"}
+{"timestamp": "2026-11-29 15:13:56,748", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 41-45"}
+{"timestamp": "2026-11-29 15:16:26,606", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 46-50"}
+{"timestamp": "2026-11-29 15:18:53,682", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 51-55"}
+{"timestamp": "2026-11-29 15:21:39,941", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 56-60"}
+{"timestamp": "2026-11-29 15:23:30,271", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 61-63"}
+{"timestamp": "2026-11-30 15:59:23,020", "level": "INFO", "logger": "scoring.llm_job_scorer", "message": "Gemini scored batch: 11-15"}
+

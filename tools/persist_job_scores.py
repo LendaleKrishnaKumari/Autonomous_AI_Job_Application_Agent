@@ -1,8 +1,8 @@
-"""
-Job Score Persistence Pipeline.
+﻿"""
+Safe Job Score Persistence Pipeline.
 
-Loads jobs from SQLite, calculates their match scores,
-and saves the scores and breakdowns back into the database.
+Scores only jobs that do not already have a score.
+Existing Gemini and fallback scores are preserved.
 """
 
 from database.db_manager import get_all_jobs, update_job_score
@@ -10,10 +10,8 @@ from scoring.job_ranker import rank_jobs
 
 
 def persist_job_scores():
+    print("\n========== SAFE JOB SCORE PERSISTENCE ==========\n")
 
-    print("\n========== JOB SCORE PERSISTENCE ==========\n")
-
-    # Step 1: Load stored jobs
     stored_jobs = [dict(job) for job in get_all_jobs()]
 
     print(f"Jobs loaded: {len(stored_jobs)}")
@@ -22,20 +20,34 @@ def persist_job_scores():
         print("No jobs found.")
         return
 
-    # Step 2: Calculate scores
-    ranked_jobs = rank_jobs(stored_jobs)
+    # Never overwrite existing scoring results.
+    unscored_jobs = [
+        job for job in stored_jobs
+        if job.get("relevance_score") is None
+    ]
 
-    # Step 3: Save scores into database
+    skipped_count = len(stored_jobs) - len(unscored_jobs)
+
+    print(f"Already scored (preserved): {skipped_count}")
+    print(f"Jobs requiring scores: {len(unscored_jobs)}")
+
+    if not unscored_jobs:
+        print("No unscored jobs found. Existing scores were preserved.")
+        return
+
+    ranked_jobs = rank_jobs(unscored_jobs)
+
     updated_count = 0
 
     for job in ranked_jobs:
-
         job_id = job.get("id")
-        score = job.get("match_score", 0)
-        breakdown = job.get("match_details", {})
+        score = job.get("match_score")
 
-        if job_id is None:
+        if job_id is None or score is None:
             continue
+
+        breakdown = dict(job.get("match_details") or {})
+        breakdown["scoring_method"] = "rule_based"
 
         update_job_score(
             job_id=job_id,
@@ -45,19 +57,9 @@ def persist_job_scores():
 
         updated_count += 1
 
-    print(f"Scores calculated: {len(ranked_jobs)}")
-    print(f"Scores persisted: {updated_count}")
-
-    # Step 4: Display top 10 scored jobs
-    print("\n========== TOP SCORED JOBS ==========\n")
-
-    for index, job in enumerate(ranked_jobs[:10], start=1):
-
-        print(
-            f"{index}. {job.get('title')} | "
-            f"{job.get('company')} | "
-            f"Score: {job.get('match_score')}/100"
-        )
+    print(f"New rule-based scores calculated: {len(ranked_jobs)}")
+    print(f"New scores persisted: {updated_count}")
+    print(f"Existing scores preserved: {skipped_count}")
 
     print("\n========== PERSISTENCE COMPLETE ==========\n")
 
