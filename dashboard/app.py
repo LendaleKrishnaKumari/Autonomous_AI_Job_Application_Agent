@@ -1,4 +1,4 @@
-
+﻿
 import json
 import logging
 from pathlib import Path
@@ -15,6 +15,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 REPORT_DIRECTORY = PROJECT_ROOT / "reports"
 
 app = Flask(__name__)
+
+# Initialize database schema for fresh deployments.
+db_manager.init_db()
 
 
 def get_count(table):
@@ -498,3 +501,4 @@ if __name__ == "__main__":
         port=5000,
         debug=False,
     )
+
