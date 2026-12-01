@@ -9,6 +9,10 @@ from config import settings
 from database import db_manager
 from datetime import datetime
 
+import os
+
+from database.restore_from_supabase import restore_database_from_supabase
+
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -16,7 +20,11 @@ REPORT_DIRECTORY = PROJECT_ROOT / "reports"
 
 app = Flask(__name__)
 
-# Initialize database schema for fresh deployments.
+# Restore the database only when explicitly enabled on Render.
+if os.getenv("RESTORE_DATABASE_FROM_SUPABASE", "").lower() == "true":
+    restore_database_from_supabase()
+
+# Initialize database schema after restoration.
 db_manager.init_db()
 
 
