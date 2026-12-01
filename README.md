@@ -437,3 +437,42 @@ Always test using dry-run mode before enabling any external action.
 ![Applications Page](applications_page.png)
 
 
+
+## 19. Live Deployment
+
+The Flask monitoring dashboard is publicly deployed using Render.
+
+### Live Application
+
+- **Platform:** Render
+- **Service:** autonomous-ai-job-agent
+- **Deployment Type:** Free Web Service
+- **Python Version:** 3.13.17
+- **Branch:** main
+
+**Live Dashboard:** https://autonomous-ai-job-agent-j70e.onrender.com/
+
+**Health Check:** https://autonomous-ai-job-agent-j70e.onrender.com/health
+
+### Deployment Configuration
+
+Build Command: `pip install -r requirements.txt`
+
+Start Command: `gunicorn dashboard.app:app --workers 1 --threads 2 --timeout 120 --bind 0.0.0.0:$PORT`
+
+### Hosted Dashboard Modules
+
+- Overview and execution performance
+- Stored jobs
+- Application email records and HR follow-up drafts
+- Recent execution logs
+- Daily reports
+- Application lifecycle management
+
+### Free-Tier Limitations
+
+- The free Render instance spins down after inactivity.
+- The first request after inactivity may take approximately 50 seconds or longer.
+- The free instance does not include persistent disks. SQLite data and generated files may be lost after restarts or redeployments.
+- The hosted dashboard uses a separate database from the local development environment.
+- The complete job-processing workflow remains in the local development environment.
