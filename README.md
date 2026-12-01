@@ -274,6 +274,9 @@ structure. Leave them empty to use the scraper defaults.
 | ENABLE_REPORT_EMAIL | Controls automatic daily report email delivery |
 | HTML_JOB_LISTING_URL | Optional static HTML job portal listing URL |
 | PLAYWRIGHT_JOB_LISTING_URL | Optional JavaScript-rendered job portal listing URL |
+| SUPABASE_URL | Supabase project URL |
+| SUPABASE_SECRET_KEY | Supabase server-side secret key (keep private) |
+| RESTORE_DATABASE_FROM_SUPABASE | Enables database restoration during application startup |
 
 
 Report email delivery is disabled by default. Configure the required Gmail credentials and recipient address before enabling it.
@@ -477,3 +480,54 @@ Start Command: `gunicorn dashboard.app:app --workers 1 --threads 2 --timeout 120
 - The hosted dashboard uses a separate database from the local development environment.
 - The complete job-processing workflow remains in the local development environment.
 
+## 20. Database Backup and Restoration
+
+The project uses Supabase Storage to maintain persistent SQLite database backups for the hosted Render deployment.
+
+### Backup Architecture
+
+- The local SQLite database is backed up using Python's SQLite backup API.
+- The backup utility validates database integrity and required database tables.
+- Validated snapshots are uploaded to a private Supabase Storage bucket.
+- Existing snapshots are updated using the upload upsert operation.
+- Render restores the database snapshot during application startup when restoration is enabled.
+
+### Create and Upload a Database Backup
+
+Run the following command from the project root:
+
+```powershell
+python -m tools.backup_and_upload_database
+```
+
+The utility:
+1. Creates a consistent SQLite database snapshot.
+2. Validates database integrity and required tables.
+3. Uploads the snapshot to Supabase Storage.
+4. Reports the upload status and SHA256 checksum.
+
+### Environment Variables
+
+Configure the following variables in the deployment environment:
+
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
+- `RESTORE_DATABASE_FROM_SUPABASE=true`
+
+Never expose or commit Supabase credentials.
+
+### Render Database Restoration
+
+When the Render service starts, the application checks the restoration configuration and downloads the latest database snapshot from Supabase Storage.
+
+The downloaded database is validated before replacing the hosted SQLite database.
+
+After uploading a new snapshot, restart the Render service to load the updated database.
+
+### Storage and Deployment Considerations
+
+- Supabase Storage provides persistent snapshot storage.
+- Render Free Web Services do not provide persistent local disks.
+- The hosted dashboard displays the latest successfully restored snapshot.
+- Local database changes are not automatically synchronized with the hosted database.
+- Regular backups are recommended to preserve updated job and application records.
