@@ -324,7 +324,7 @@ python -m pytest tests/test_job_filter.py -v
 
 The latest recorded full test run completed with:
 
-**645 passed, 0 failed.**
+**648 passed, 0 failed.**
 
 The test suite includes unit tests, integration tests,
 scraper tests, intelligence module tests, and workflow tests.
@@ -476,3 +476,4 @@ Start Command: `gunicorn dashboard.app:app --workers 1 --threads 2 --timeout 120
 - The free instance does not include persistent disks. SQLite data and generated files may be lost after restarts or redeployments.
 - The hosted dashboard uses a separate database from the local development environment.
 - The complete job-processing workflow remains in the local development environment.
+
